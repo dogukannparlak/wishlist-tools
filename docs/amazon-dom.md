@@ -1,0 +1,36 @@
+# Amazon.com.tr istek listesi DOM notları
+
+Keşif: 2026-11-15, oturum açık Chrome, yalnız okuma. Seçicilerin kodu: `selectors.js`.
+
+## Liste sayfası
+- URL: `/hz/wishlist/ls/<LISTID>`. `/hz/wishlist/ls` en son/varsayılan listeyi açar.
+- Açık liste: `#listId` (value), ad `#profile-list-name`.
+- Ürünler: `ul#g-items > li[data-itemid]`.
+  - `data-itemid` = liste-içi ürün ID'si (ör. `I2RK5HPXPTLXRX`). **Liste değişince bu ID büyük olasılıkla değişir** → geri almada ürünü ASIN ile bul.
+  - `data-id` = liste ID'si. `data-price` = sayı ya da fiyat yoksa `-Infinity`.
+  - `data-reposition-action-params` JSON → `itemExternalId: "ASIN:<ASIN>|<merchant>"`.
+  - Alt öğe ID'leri: `itemName_<id>` (title attr = tam başlık), `itemAddedDate_<id>` ("14 Kasım 2026 tarihinde eklendi"), `itemComment_<id>`, `itemRequested_<id>`, `itemPurchased_<id>`, `itemPriority_<id>`, `itemAlert_<id>`, `itemAction_<id>`.
+  - Fiyat metni: `li .a-price .a-offscreen` ("174,90 TL").
+- Boş liste: `#no-items-section` ("Bu Liste boş.").
+
+## Lazy-load / sayfalama
+- İlk HTML'de en fazla 10 ürün gelir.
+- `input[name=showMoreUrl]` → `/hz/wishlist/slv/items?filter=…&paginationToken=…&itemsLayout=…&sort=…&type=…&lid=…`. Bu URL `fetch` edilince sonraki 10 ürün + yeni `showMoreUrl` içeren HTML döner.
+- `#endOfListMarker` varsa liste bitti. Boş listede marker yok (`#no-items-section` var).
+- Sayfada toplam ürün sayısı yazan güvenilir bir alan bulunamadı (`#viewItemCount` = o partideki sayı). Doğrulama: marker'a ulaşıldı + itemId tekrarsız + parti toplamları.
+- Test: "Hobi" listesi 5 partide 46 ürün, marker'a ulaşıldı.
+- Canlı sayfada Amazon kaydırdıkça aynı `#g-items` içine yeni `li` ekler → MutationObserver.
+
+## Listelerim menüsü
+- `[id^="wl-list-link-"]` (id = `wl-list-link-<LISTID>`); innerText ilk satır = ad, sonraki satırlar "Geçerli Liste", "Özel".
+- 2026-11-15'te 24 liste vardı; menü hepsini gösterdi.
+
+## Taşı akışı (UI otomasyonu)
+1. `#move-to-list-button-<itemId>` (span.a-button-dropdown) → içindeki tıklanabilir öğeye `.click()`.
+2. Popover açılır (`.a-popover`, ör. `#a-popover-1`), içerik ajax ile gelebilir → bekle.
+3. Satırlar: `span[data-action="move-to-list-on-select"]` > `#regItemMove_<itemId>_<HEDEFLISTID>`. Kaynak liste satırlarda yok (23 satır / 24 liste).
+4. **Satıra tıklamak taşımayı HEMEN yapar; ek onay yok.** Parametreler: itemId, sourceRegId, destRegId, srcItemExternalId, sessionId (ajax ile Amazon'un kendi kodu gönderir).
+5. Başarı sinyali: (kalibre edilecek, ilk gerçek testte) satırın kaldırılması/gizlenmesi ya da `#itemAlert_<id>` içinde mesaj.
+
+## Asla dokunulmayacak
+- `#delete-button-<itemId>` ("Kaldır") ve `data-action` içinde `delete` geçen her şey.
