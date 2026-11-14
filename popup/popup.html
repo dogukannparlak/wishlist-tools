@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Wishlist Tools</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="wlt-head">
+    <h1>Wishlist Tools</h1>
+    <nav class="wlt-tabs" role="tablist">
+      <button class="wlt-tab is-active" role="tab" data-tab="ops" id="wlt-tab-ops" aria-selected="true">İşlemler</button>
+      <button class="wlt-tab" role="tab" data-tab="log" id="wlt-tab-log" aria-selected="false">Günlük</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="wlt-pane-ops" class="wlt-pane" role="tabpanel">
+      <div id="wlt-status" class="wlt-box" hidden></div>
+      <div id="wlt-notice" class="wlt-notice" hidden></div>
+
+      <div class="wlt-actions">
+        <button id="wlt-backup" class="wlt-btn wlt-primary">Tüm listeleri yedekle</button>
+        <button id="wlt-undo" class="wlt-btn">Son taşımayı geri al</button>
+      </div>
+      <p id="wlt-last-backup" class="wlt-muted"></p>
+
+      <h2>Ayarlar</h2>
+      <label class="wlt-check"><input type="checkbox" id="wlt-opt-dry"> Dry-run (kuru çalıştırma) varsayılan açık</label>
+      <label class="wlt-check"><input type="checkbox" id="wlt-opt-debug"> Debug modu (console'a ayrıntılı log)</label>
+      <p class="wlt-muted">Silme yok, her şey yerelde. Dış sunucuya hiçbir şey gönderilmez.</p>
+    </section>
+
+    <section id="wlt-pane-log" class="wlt-pane" role="tabpanel" hidden>
+      <div class="wlt-filters">
+        <select id="wlt-f-date" aria-label="Tarih">
+          <option value="all">Tümü</option>
+          <option value="today">Bugün</option>
+          <option value="7">Son 7 gün</option>
+          <option value="30">Son 30 gün</option>
+        </select>
+        <select id="wlt-f-status" aria-label="Durum">
+          <option value="all">Tümü</option>
+          <option value="success">Başarılı</option>
+          <option value="error">Hatalı</option>
+          <option value="skipped">Atlandı</option>
+        </select>
+        <input type="search" id="wlt-f-search" placeholder="Başlık, ASIN, liste adı" aria-label="Ara">
+      </div>
+      <p id="wlt-undo-hint" class="wlt-muted" hidden>Geri almak için önce bir Amazon istek listesi sayfası aç.</p>
+      <div id="wlt-batches"></div>
+      <div class="wlt-foot">
+        <button id="wlt-export" class="wlt-btn">Günlüğü JSON olarak indir</button>
+        <button id="wlt-clear" class="wlt-btn wlt-danger">Günlüğü temizle</button>
+        <p class="wlt-muted">Günlüğü temizlemek yalnız eklentinin kendi yerel kaydını siler; Amazon'da hiçbir şey silinmez.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="../selectors.js"></script>
+  <script src="../lib/util.js"></script>
+  <script src="../lib/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
