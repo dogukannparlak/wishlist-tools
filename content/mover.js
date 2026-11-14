@@ -127,7 +127,11 @@
       const r = rows.find((li) => li.dataset.itemid === ref.itemId);
       if (r) return r;
     }
-    if (ref.asin) return rows.find((li) => WLT.dom.asinOf(li).asin === ref.asin) || null;
+    if (ref.asin) {
+      const r = rows.find((li) => WLT.dom.asinOf(li).asin === ref.asin);
+      if (r) return r;
+    }
+    if (ref.itemExternalId) return rows.find((li) => WLT.dom.asinOf(li).itemExternalId === ref.itemExternalId) || null;
     return null;
   }
   const atEnd = () => !!document.querySelector(SEL().endOfListMarker) || !!document.querySelector(SEL().emptyListSection);
