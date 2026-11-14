@@ -107,7 +107,7 @@
       seenUrls.add(path);
       const doc = await fetchDoc(path);
       pages++;
-      dbg('kuru çalıştırma sayfa', pages, path);
+      dbg('kuru çalıştırma sayfa', pages);
       for (const li of doc.querySelectorAll(WLT.SEL.itemRow)) {
         itemIds.add(li.dataset.itemid);
         const a = WLT.dom.asinOf(li);
@@ -197,6 +197,7 @@
 
     job.dryRun = false;
     job.autoStart = true;
+    job.autoStartAt = WLT.util.nowIso();
     await store.setJob(job);
 
     if (samePage) {

@@ -33,7 +33,6 @@
       const prevFocus = document.activeElement;
       const body = h('div', { class: 'wlt-modal-body' });
       if (o.body && o.body.nodeType) body.append(o.body);
-      else if (o.html) body.innerHTML = String(o.body || '');
       else for (const para of String(o.body || '').split(/\n\n+/)) body.append(h('p', { text: para }));
       let overlay;
       const finish = (id) => {
@@ -317,7 +316,8 @@
         toast('Yedek hazır, indirilenlere bak. 🎉');
       }
       settings = Object.assign(settings, await WLT.store.getSettings());
-      return true;
+      // Eksik yedekle taşımaya devam etme; kullanıcı isterse kapıda "yedeksiz devam"ı seçer.
+      return !!(res && res.verification && res.verification.allComplete);
     } catch (e) {
       progressHide();
       toast('Yedek alınamadı: ' + ((e && e.message) || e));
@@ -340,7 +340,11 @@
         { id: 'cancel', label: 'Vazgeç' },
       ],
     });
-    if (c === 'backup') return runBackup();
+    if (c === 'backup') {
+      if (await runBackup()) return true;
+      // Yedek eksik/başarısız: kapıyı tekrar göster, sessizce geçme.
+      return backupGate();
+    }
     return c === 'skip';
   }
 
@@ -405,7 +409,18 @@
 
   async function retryErrors(summary) {
     const items = summary.items.filter((i) => i.status === 'error').map((i) => Object.assign({}, i, { status: 'pending', error: null }));
-    if (!items.length) return;
+    if (!items.length || busy()) return;
+    if (await WLT.store.getJob()) {
+      toast('Yarım kalan bir iş var; önce bandaki "Devam et" ya da "Hatalıları tekrar dene" ile onu bitir.');
+      await refreshBanner();
+      return;
+    }
+    const c = await confirmModal({
+      title: 'Hatalıları tekrar deneyelim mi?',
+      body: `${items.length} ürün, “${summary.source.name}” listesinden “${summary.target.name}” listesine yeniden taşınmaya çalışılacak (gerçek taşıma).`,
+      buttons: [{ id: 'go', label: 'Tekrar dene', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
+    });
+    if (c !== 'go') return;
     await startJob({
       batchId: U.uuid(), type: summary.type || 'move', undoOf: summary.undoOf || null, dryRun: false,
       source: summary.source, target: summary.target, createdAt: U.nowIso(), items,
@@ -453,6 +468,13 @@
 
   async function resume(job, retryOnly) {
     if (busy()) return;
+    const n = job.items.filter((i) => i.status === 'pending' || (retryOnly && i.status === 'error')).length;
+    const c = await confirmModal({
+      title: 'Kaldığımız yerden devam edelim mi?',
+      body: `${n} ürün, “${job.source.name}” listesinden “${job.target.name}” listesine taşınacak (gerçek taşıma, kuru çalıştırma değil).`,
+      buttons: [{ id: 'go', label: 'Devam et', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
+    });
+    if (c !== 'go') return;
     clearBanner();
     if (retryOnly) job.items.forEach((i) => { if (i.status === 'error') { i.status = 'pending'; i.error = null; } });
     job.autoStart = false;
@@ -466,7 +488,13 @@
     try { job = await WLT.store.getJob(); } catch (_) { return; }
     if (!job || !job.items) return;
     const pending = job.items.some((i) => i.status === 'pending');
-    if (job.autoStart && pending && WLT.mover.currentPageMatches(job)) {
+    // autoStart yalnız taze işte geçerli (geri alma yönlendirmesinden hemen sonra).
+    const fresh = job.autoStartAt && Date.now() - Date.parse(job.autoStartAt) < 2 * 60 * 1000;
+    if (job.autoStart && !fresh) {
+      job.autoStart = false;
+      await WLT.store.setJob(job);
+    }
+    if (job.autoStart && fresh && pending && WLT.mover.currentPageMatches(job)) {
       job.autoStart = false; // yenilemede döngüye girmesin
       await WLT.store.setJob(job);
       try { await U.waitFor(SEL.itemsContainer, { timeout: 15000 }); } catch (_) { /* boş liste olabilir */ }

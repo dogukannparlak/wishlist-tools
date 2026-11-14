@@ -4,14 +4,19 @@
   "short_name": "Wishlist Tools",
   "version": "0.1.0",
   "description": "Amazon.com.tr istek listelerinde toplu taşıma, JSON yedek, günlük ve geri alma. Silme yok, her şey yerelde.",
-  "permissions": ["storage", "activeTab"],
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
   "action": {
     "default_title": "Wishlist Tools",
     "default_popup": "popup/popup.html"
   },
   "content_scripts": [
     {
-      "matches": ["https://www.amazon.com.tr/hz/wishlist/*"],
+      "matches": [
+        "https://www.amazon.com.tr/hz/wishlist/*"
+      ],
       "js": [
         "selectors.js",
         "lib/util.js",
@@ -21,8 +26,13 @@
         "content/undo.js",
         "content.js"
       ],
-      "css": ["content.css"],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle"
     }
+  ],
+  "host_permissions": [
+    "https://www.amazon.com.tr/hz/wishlist/*"
   ]
 }
