@@ -1,0 +1,65 @@
+# Wishlist Tools (Amazon.com.tr)
+
+Amazon.com.tr istek listelerinde **toplu taşıma**, **JSON yedek**, **taşıma günlüğü** ve **geri alma** sunan bir Chrome eklentisi (Manifest V3). Build adımı ve bağımlılığı yok.
+
+## Güvenlik ilkeleri
+- **Hiçbir şey silmez.** "Kaldır" butonuna dokunmaz, liste silmez. Yalnız Amazon'un kendi "Taşı" arayüzünü tıklar (UI otomasyonu).
+- Şifre, token, cookie okumaz/saklamaz. Dış sunucuya veri göndermez. Günlük ve ayarlar yalnız `chrome.storage.local`'da durur.
+- Yalnız `https://www.amazon.com.tr/hz/wishlist/*` sayfalarında çalışır. İzinler: `storage`, `activeTab`.
+- Taşımalar arasında 800–1500 ms rastgele bekler.
+
+## Kurulum
+1. Repoyu klonla: `git clone https://github.com/dogukannparlak/wishlist-tools.git`
+2. Chrome'da `chrome://extensions` aç, sağ üstten **Geliştirici modu**nu aç.
+3. **Paketlenmemiş öğe yükle** → `wishlist-tools` klasörünü seç.
+4. Amazon.com.tr'de bir istek listesi aç (`https://www.amazon.com.tr/hz/wishlist/ls`). Ürünlerin yanında onay kutuları görünmeli.
+
+Kodu güncelledikten sonra `chrome://extensions`'ta eklentinin ↻ (yeniden yükle) butonuna bas ve Amazon sekmesini yenile.
+
+## Kullanım
+### Toplu taşıma
+1. Kaynak listeyi aç. Üstteki araç çubuğunda: **Tümünü seç**, **Seçimi temizle**, seçili sayısı, arama kutusu (ör. "Oral-B" yaz → **Eşleşenleri seç**).
+2. **Hedef liste**yi seç (Listelerim menüsünden otomatik okunur).
+3. İstersen **Dry-run** anahtarını aç: hiçbir şey taşınmaz, sadece ne olacağı gösterilir.
+4. **Seçilenleri taşı** → özet: "X ürün 'A' listesinden 'B' listesine taşınacak" → onayla.
+5. Hiç yedek alınmadıysa önce "Önce yedek alalım mı?" sorusu gelir. Yedeksiz devam etmek için bunu açıkça seçmen gerekir.
+6. İlerleme çubuğu ve sonunda taşınan / taşınamayan / atlanan ürünler listesi görünür.
+
+Bir şey yarıda kalırsa (hata, sayfa yenileme) iş hafızada durur. Sayfa açılınca "Yarım kalan iş var" bandı çıkar: **Devam et**, **Hatalıları tekrar dene** ya da **Vazgeç**.
+
+### JSON yedek
+Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:
+```json
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-15T12:00:00.000Z",
+  "lists": [{ "id": "…", "name": "…", "itemCount": 3, "complete": true,
+              "items": [{ "asin": "…", "title": "…", "price": { "value": 174.9, "display": "174,90 TL" },
+                          "addedDate": { "raw": "14 Kasım 2026 tarihinde eklendi", "iso": "2026-11-14" },
+                          "comment": "" }] }],
+  "verification": { "allComplete": true, "warnings": [] }
+}
+```
+`complete: false` olan liste sonuna kadar okunamamış demektir; `verification.warnings`'e bak.
+
+### Günlük ve geri alma
+- Eklenti ikonuna tıkla → **Günlük** sekmesi: işlemler toplu işlem (batch) kartları halinde; tarih, durum ve metin filtresi var. **Günlüğü JSON olarak indir** / **Günlüğü temizle** (yalnız eklentinin yerel kaydını siler, Amazon'a dokunmaz). Günlük 5000 kayıtta dolunca en eskiler düşer.
+- **Son taşımayı geri al** (İşlemler sekmesi) ya da bir kartın **Bu işlemi geri al** butonu: başarılı taşınan ürünleri hedef listeden kaynak listeye geri taşır. Onay sayfada istenir. Gerekirse eklenti hedef listenin sayfasına kendisi gider.
+- Ürün artık hedef listede değilse atlanır ve raporlanır. Geri alma da günlüğe `type: "undo"` olarak yazılır.
+- **Debug modu** (İşlemler → Ayarlar): console'a ayrıntılı `[WLT]` logları basar.
+
+## Dosyalar
+| Dosya | Görev |
+|---|---|
+| `manifest.json` | MV3 tanımı |
+| `selectors.js` | Amazon seçicileri (tek yer; Amazon değişirse burayı güncelle) |
+| `lib/util.js`, `lib/storage.js`, `lib/backup.js` | Yardımcılar, depolama/günlük, JSON yedek |
+| `content/mover.js`, `content/undo.js` | Taşıma motoru, geri alma |
+| `content.js`, `content.css` | Sayfa arayüzü |
+| `popup/` | Popup (İşlemler, Günlük) |
+| `docs/` | Amazon DOM notları ve modül sözleşmesi |
+
+## Amazon arayüzü değişirse
+1. `debug` modunu aç, console'daki `[WLT]` hatalarına bak.
+2. DevTools'ta ilgili öğeyi incele, `selectors.js`'i güncelle (`docs/amazon-dom.md`'de mevcut yapı anlatılıyor).
+3. Taşıma başarısını algılayan sinyaller `content/mover.js` → `WLT.mover.SUCCESS_CHECK` içinde.
