@@ -45,7 +45,8 @@
     // Taşıma sonrası satır içi kutular (2026-11-15 gerçek testte görüldü):
     // başarı: "<Hedef> hedefine taşındı" + #itemMovedTo_*
     moveSuccessAlert: '.a-alert-inline-success',
-    moveErrorAlert: '.a-alert-inline-error, .a-alert-inline-warning',
+    // 2026-11-16: "Ögenin yeri değiştirilemiyor" uyarısı `.a-alert-warning` (inline DEĞİL); gizli varsayılan hata kutusu `.a-hidden`.
+    moveErrorAlert: '.a-alert-inline-error, .a-alert-inline-warning, .a-alert-warning, .a-alert-error:not(.a-hidden)',
 
     // --- ASLA DOKUNULMAYACAKLAR (yalnız kontrol/test için) ---
     FORBIDDEN: ['[id^="delete-button-"]', '[data-action*="delete"]', '[name="submit.deleteItem"]'],
