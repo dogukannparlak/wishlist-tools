@@ -10,24 +10,26 @@
   <header class="wlt-head">
     <h1>Wishlist Tools</h1>
     <nav class="wlt-tabs" role="tablist">
-      <button class="wlt-tab is-active" role="tab" data-tab="ops" id="wlt-tab-ops" aria-selected="true">İşlemler</button>
-      <button class="wlt-tab" role="tab" data-tab="log" id="wlt-tab-log" aria-selected="false">Günlük</button>
+      <button class="wlt-tab is-active" role="tab" data-tab="ops" id="wlt-tab-ops" aria-selected="true"><span aria-hidden="true">⚙️</span> İşlemler</button>
+      <button class="wlt-tab" role="tab" data-tab="log" id="wlt-tab-log" aria-selected="false"><span aria-hidden="true">📜</span> Günlük</button>
     </nav>
   </header>
 
   <main>
     <section id="wlt-pane-ops" class="wlt-pane" role="tabpanel">
+      <div class="wlt-summary" aria-label="Özet">
+        <div class="wlt-sum-item"><span class="wlt-sum-label">💾 Son yedek</span><span id="wlt-sum-backup" class="wlt-sum-value">…</span></div>
+        <div class="wlt-sum-item"><span class="wlt-sum-label">🔁 Son işlem</span><span id="wlt-sum-last" class="wlt-sum-value">…</span></div>
+      </div>
       <div id="wlt-status" class="wlt-box" hidden></div>
       <div id="wlt-notice" class="wlt-notice" hidden></div>
 
       <div class="wlt-actions">
-        <button id="wlt-backup" class="wlt-btn wlt-primary">Tüm listeleri yedekle</button>
-        <button id="wlt-undo" class="wlt-btn">Son taşımayı geri al</button>
+        <button id="wlt-backup" class="wlt-btn wlt-primary">💾 Tüm listeleri yedekle</button>
+        <button id="wlt-undo" class="wlt-btn">↩ Son taşımayı geri al</button>
       </div>
-      <p id="wlt-last-backup" class="wlt-muted"></p>
 
       <h2>Ayarlar</h2>
-      <label class="wlt-check"><input type="checkbox" id="wlt-opt-dry"> Dry-run (kuru çalıştırma) varsayılan açık</label>
       <label class="wlt-check"><input type="checkbox" id="wlt-opt-debug"> Debug modu (console'a ayrıntılı log)</label>
       <p class="wlt-muted">Silme yok, her şey yerelde. Dış sunucuya hiçbir şey gönderilmez.</p>
     </section>

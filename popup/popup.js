@@ -3,6 +3,7 @@
   const WLT = globalThis.WLT;
   const $ = (id) => document.getElementById(id);
   const LIST_URL = 'https://www.amazon.com.tr/hz/wishlist/ls';
+  const KIND_ICON = { move: '➡️', undo: '↩️' };
   const STATUS_ICON = { success: '✅', error: '❌', skipped: '⏭' };
 
   let pingInfo = null;   // WLT_PING yanıtı ya da null
@@ -20,6 +21,20 @@
     const d = new Date(iso);
     if (isNaN(d)) return '';
     return d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function relTime(iso) {
+    const t = new Date(iso).getTime();
+    if (!iso || isNaN(t)) return '';
+    const diff = Date.now() - t;
+    if (diff < 60000) return 'az önce';
+    const min = Math.floor(diff / 60000);
+    if (min < 60) return min + ' dk önce';
+    const hr = Math.floor(min / 60);
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (t >= startToday && hr < 24) return hr + ' saat önce';
+    if (t >= startToday - 86400000 && t < startToday) return 'dün';
+    return fmtDate(iso);
   }
   function shortId(id) { return String(id || '').slice(0, 8); }
   function norm(s) { return String(s == null ? '' : s).toLocaleLowerCase('tr'); }
@@ -95,15 +110,47 @@
     $('wlt-undo').disabled = !pingInfo;
 
     const s = await WLT.store.getSettings();
-    $('wlt-opt-dry').checked = !!s.dryRun;
     $('wlt-opt-debug').checked = !!s.debug;
-    renderLastBackup(s);
+    renderSummary(s);
   }
 
   function renderLastBackup(s) {
-    $('wlt-last-backup').textContent = s.lastBackupAt
-      ? 'Son yedek: ' + fmtDate(s.lastBackupAt) + (s.lastBackupFile ? ' (' + s.lastBackupFile + ')' : '')
-      : 'Henüz yedek almadın. Hadi yedekleyelim!';
+    const v = $('wlt-sum-backup');
+    if (s.lastBackupAt) {
+      v.textContent = relTime(s.lastBackupAt);
+      v.title = fmtDate(s.lastBackupAt) + (s.lastBackupFile ? ' (' + s.lastBackupFile + ')' : '');
+      v.classList.remove('wlt-dim');
+    } else {
+      v.textContent = 'Henüz yok, hadi yedekleyelim!';
+      v.title = '';
+      v.classList.add('wlt-dim');
+    }
+  }
+
+  async function renderLastOp() {
+    const v = $('wlt-sum-last');
+    let batches = [];
+    try { batches = await WLT.store.getBatches(); } catch (_) { /* yok say */ }
+    const b = batches[0];
+    v.textContent = '';
+    v.classList.toggle('wlt-dim', !b);
+    if (!b) { v.textContent = 'Henüz işlem yok'; v.title = ''; return; }
+    const first = b.entries && b.entries[0];
+    const label = b.type === 'undo'
+      ? '↩️ ' + ((b.source && b.source.name) || '?') + ' → ' + ((b.target && b.target.name) || '?')
+      : ((first && first.title) ? first.title + ' → ' : '') + ((b.target && b.target.name) || '?');
+    const txt = el('span', 'wlt-sum-text', label);
+    v.append(txt);
+    v.append(el('span', 'wlt-ok', ' · ✅' + b.counts.success));
+    if (b.counts.error) v.append(el('span', 'wlt-err', ' ❌' + b.counts.error));
+    if (b.counts.skipped) v.append(el('span', 'wlt-skip', ' ⏭' + b.counts.skipped));
+    v.append(el('div', 'wlt-sum-when', relTime(b.ts)));
+    v.title = fmtDate(b.ts);
+  }
+
+  function renderSummary(s) {
+    renderLastBackup(s);
+    return renderLastOp();
   }
 
   async function onBackup() {
@@ -159,7 +206,7 @@
 
     root.textContent = '';
     if (!batches.length) {
-      root.append(el('div', 'wlt-empty', 'Henüz kayıt yok, ilk taşımanı bekliyoruz.'));
+      root.append(el('div', 'wlt-empty', 'Burası şimdilik bomboş 🍃 İlk taşımanı yaptığında kayıtlar burada görünecek.'));
       return;
     }
     let shown = 0;
@@ -177,12 +224,17 @@
     const card = el('details', 'wlt-card');
     const sum = el('summary');
     const top = el('div', 'wlt-card-top');
-    top.append(el('span', 'wlt-kind', b.type === 'undo' ? 'Geri alma' : 'Taşıma'), el('span', null, fmtDate(b.ts)));
+    const kind = el('span', 'wlt-kind');
+    kind.append(el('span', 'wlt-kind-ico', KIND_ICON[b.type] || '➡️'), document.createTextNode(' ' + (b.type === 'undo' ? 'Geri alma' : 'Taşıma')));
+    const when = el('span', 'wlt-when', relTime(b.ts));
+    when.title = fmtDate(b.ts);
+    top.append(kind, when);
     sum.append(top);
     sum.append(el('div', 'wlt-route', (b.source && b.source.name) + ' → ' + (b.target && b.target.name)));
     if (b.type === 'undo' && b.undoOf) sum.append(el('div', 'wlt-tag', '↩ ' + shortId(b.undoOf) + ' işleminin geri alması'));
     const c = el('div', 'wlt-counts');
-    c.append(el('span', 'wlt-ok', '✅ ' + b.counts.success), el('span', 'wlt-err', '❌ ' + b.counts.error), el('span', 'wlt-skip', '⏭ ' + b.counts.skipped));
+    const badge = (cls, n, ico) => el('span', 'wlt-badge ' + cls + (n ? '' : ' is-zero'), ico + ' ' + n);
+    c.append(badge('wlt-ok', b.counts.success, '✅'), badge('wlt-err', b.counts.error, '❌'), badge('wlt-skip', b.counts.skipped, '⏭'));
     sum.append(c);
     card.append(sum);
 
@@ -229,7 +281,6 @@
     for (const b of document.querySelectorAll('.wlt-tab')) b.addEventListener('click', () => showTab(b.dataset.tab));
     $('wlt-backup').addEventListener('click', onBackup);
     $('wlt-undo').addEventListener('click', onUndoLast);
-    $('wlt-opt-dry').addEventListener('change', (e) => WLT.store.setSettings({ dryRun: e.target.checked }));
     $('wlt-opt-debug').addEventListener('change', (e) => WLT.store.setSettings({ debug: e.target.checked }));
     for (const id of ['wlt-f-date', 'wlt-f-status']) $(id).addEventListener('change', renderLog);
     $('wlt-f-search').addEventListener('input', renderLog);
@@ -238,7 +289,7 @@
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
-      if (changes.wlt_log && currentTab === 'log') renderLog();
+      if (changes.wlt_log) { renderLastOp(); if (currentTab === 'log') renderLog(); }
       if (Object.keys(changes).some(WLT.store.isSettingsKey)) WLT.store.getSettings().then(renderLastBackup);
     });
 
