@@ -11,7 +11,9 @@
 
   const KEY = 'wlt_listmeta';
   const TTL_MS = 6 * 60 * 60 * 1000;
-  const PREVIEW_N = 8;
+  const PREVIEW_MAX = 500;   // önizlemede saklanan en fazla ürün
+  const VISIBLE_ROWS = 5;    // panelde aynı anda görünen satır
+  const CACHE_V = 2;         // önbellek biçimi (v1: yalnız ilk 8 ürün)
   const IMG_RE = /^https:\/\/[a-z0-9.-]*media-amazon\.com\//i;
 
   let cache = {};          // listId -> { count, complete, lastIso, preview, more, fetchedAt } | { error, fetchedAt }
@@ -73,13 +75,13 @@
       count: items.length,
       complete,
       lastIso: dates.length ? dates[dates.length - 1] : null,
-      preview: byDate.slice(0, PREVIEW_N),
-      more: Math.max(0, items.length - PREVIEW_N),
+      preview: byDate.slice(0, PREVIEW_MAX),
+      v: CACHE_V,
       fetchedAt: Date.now(),
     };
   }
 
-  const isStale = (id) => !cache[id] || Date.now() - (cache[id].fetchedAt || 0) > TTL_MS;
+  const isStale = (id) => !cache[id] || (!cache[id].error && cache[id].v !== CACHE_V) || Date.now() - (cache[id].fetchedAt || 0) > TTL_MS;
 
   function enqueue(id, priority) {
     const i = queue.indexOf(id);
@@ -194,15 +196,42 @@
     else if (c.error) kids.push(h('div', { class: 'wlt-lm-empty', text: 'Liste okunamadı (' + c.error + ').' }));
     else if (!c.count) kids.push(h('div', { class: 'wlt-lm-empty', text: 'Bu liste boş 🍃' }));
     else {
-      for (const it of c.preview || []) {
+      const rows = (c.preview || []).map((it) => {
         const meta = [it.iso ? fmtDate(it.iso) : null, it.price].filter(Boolean).join(' · ');
-        kids.push(h('a', { class: 'wlt-lm-item', href: it.url || ('/hz/wishlist/ls/' + id), title: it.title },
+        return h('a', { class: 'wlt-lm-item', href: it.url || ('/hz/wishlist/ls/' + id), title: it.title },
           it.img ? h('img', { src: it.img, alt: '', loading: 'lazy', width: '36', height: '36' }) : h('span', { class: 'wlt-lm-noimg', text: '🛒' }),
           h('span', { class: 'wlt-lm-item-body' },
             h('span', { class: 'wlt-lm-item-title', text: it.title }),
-            meta ? h('span', { class: 'wlt-lm-item-meta', text: meta }) : null)));
-      }
-      if (c.more) kids.push(h('div', { class: 'wlt-lm-more', text: `+${c.more} ürün daha` }));
+            meta ? h('span', { class: 'wlt-lm-item-meta', text: meta }) : null));
+      });
+      const scroller = h('div', { class: 'wlt-lm-scroll', tabindex: '0', 'aria-label': 'Liste önizlemesi' }, rows);
+      const rowH = () => (rows[0] && rows[0].offsetHeight) || 50;
+      scroller.style.maxHeight = (VISIBLE_ROWS * 50) + 'px';
+      requestAnimationFrame(() => { scroller.style.maxHeight = (VISIBLE_ROWS * rowH()) + 'px'; });
+      if (rows.length > VISIBLE_ROWS) {
+        const up = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▲', title: 'Yukarı kaydır', 'aria-label': 'Yukarı kaydır' });
+        const down = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▼', title: 'Aşağı kaydır', 'aria-label': 'Aşağı kaydır' });
+        const pos = h('span', { class: 'wlt-lm-pos' });
+        const step = (dir) => (e) => { e.preventDefault(); e.stopPropagation(); scroller.scrollBy({ top: dir * (VISIBLE_ROWS - 1) * rowH(), behavior: 'smooth' }); };
+        up.addEventListener('click', step(-1));
+        down.addEventListener('click', step(1));
+        const sync = () => {
+          const top = scroller.scrollTop;
+          up.disabled = top <= 1;
+          down.disabled = top + scroller.clientHeight >= scroller.scrollHeight - 1;
+          const first = Math.min(rows.length, Math.round(top / rowH()) + 1);
+          const last = Math.min(rows.length, first + VISIBLE_ROWS - 1);
+          pos.textContent = `${first}–${last} / ${rows.length}`;
+        };
+        scroller.addEventListener('scroll', sync, { passive: true });
+        scroller.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); scroller.scrollBy({ top: rowH() }); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); scroller.scrollBy({ top: -rowH() }); }
+        });
+        kids.push(h('div', { class: 'wlt-lm-nav' }, up, pos, down));
+        kids.push(scroller);
+        requestAnimationFrame(() => requestAnimationFrame(sync));
+      } else kids.push(scroller);
     }
     const refresh = h('button', { type: 'button', class: 'wlt-lm-refresh', text: loading.has(id) ? 'Yenileniyor…' : '↻ Yenile', disabled: loading.has(id) || undefined,
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); enqueue(id, true); } });
