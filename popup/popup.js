@@ -239,7 +239,7 @@
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
       if (changes.wlt_log && currentTab === 'log') renderLog();
-      if (changes.wlt_settings) WLT.store.getSettings().then(renderLastBackup);
+      if (Object.keys(changes).some(WLT.store.isSettingsKey)) WLT.store.getSettings().then(renderLastBackup);
     });
 
     await initOps();
