@@ -4,3 +4,4 @@
 *.pem
 wishlist-backup-*.json
 wishlist-log-*.json
+.claude/settings.local.json
