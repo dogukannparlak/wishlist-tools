@@ -477,6 +477,10 @@
 
   async function resume(job, retryOnly) {
     if (busy()) return;
+    // Bant sayfa açılırken çizildi; başka sekme bu arada ilerlemiş olabilir → en güncel işi oku.
+    const fresh = await WLT.store.getJob();
+    if (!fresh || fresh.batchId !== job.batchId) { toast('Bu iş artık yok ya da değişmiş.'); await refreshBanner(); return; }
+    job = fresh;
     const n = job.items.filter((i) => i.status === 'pending' || (retryOnly && i.status === 'error')).length;
     const c = await confirmModal({
       title: 'Kaldığımız yerden devam edelim mi?',

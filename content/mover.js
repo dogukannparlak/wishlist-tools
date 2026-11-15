@@ -206,6 +206,9 @@
   // ---- Genel iş motoru -------------------------------------------------------
   let cancelled = false;
   let running = false;
+  // Sekme kilidi: her sekmenin rastgele kimliği; heartbeat bu süreden eskiyse kilit bırakılmış sayılır.
+  const TAB_NONCE = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const LOCK_STALE_MS = 45000;
   const emit = (detail) => {
     try { document.dispatchEvent(new CustomEvent('wlt:job', { detail })); } catch (_) { /* yoksay */ }
   };
@@ -254,7 +257,16 @@
     let aborted = false;
     emit({ phase: 'start', job: { type: job.type, dryRun: !!job.dryRun, total, source: job.source, target: job.target } });
     try {
-      if (!job.dryRun) await store.setJob(job);
+      if (!job.dryRun) {
+        // Sekme kilidi: aynı iş başka sekmede canlıysa (taze heartbeat) burada başlatma.
+        const stored = await store.getJob();
+        const l = stored && stored.batchId === job.batchId && stored.lock;
+        if (l && l.owner !== TAB_NONCE && Date.now() - l.at < LOCK_STALE_MS) {
+          throw new Error('Bu iş şu an başka bir sekmede sürüyor. O sekmeyi kapatırsan ' + LOCK_STALE_MS / 1000 + ' sn sonra buradan devam edebilirsin.');
+        }
+        job.lock = { owner: TAB_NONCE, at: Date.now() };
+        await store.setJob(job);
+      }
       for (let i = 0; i < job.items.length; i++) {
         if (cancelled) break;
         const item = job.items[i];
@@ -265,6 +277,10 @@
           if (onProgress) { try { onProgress(d); } catch (_) { /* yoksay */ } }
         };
         prog('item-start');
+        if (!job.dryRun) {
+          job.lock = { owner: TAB_NONCE, at: Date.now() };
+          try { await store.patchJob({ lock: job.lock }); } catch (_) { /* heartbeat en iyi çaba */ }
+        }
         dbg('ürün', i + 1, '/', total, item.title);
 
         let status;
@@ -319,6 +335,9 @@
       if (!job.dryRun && !wasCancelled && !aborted && !left) await store.clearJob();
       return summarize(job, { cancelled: wasCancelled, aborted });
     } finally {
+      if (!job.dryRun && job.lock && job.lock.owner === TAB_NONCE) {
+        try { await store.patchJob({ lock: null }); } catch (_) { /* iş zaten silinmiş olabilir */ }
+      }
       running = false;
       cancelled = false;
       emit({ phase: 'end' });
