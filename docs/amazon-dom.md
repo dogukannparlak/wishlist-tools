@@ -40,3 +40,5 @@ Keşif: 2026-11-15, oturum açık Chrome, yalnız okuma. Seçicilerin kodu: `sel
 - Başarı: satır içeriği `.a-alert-inline-success` kutusuyla değişir ("Beğendiklerim hedefine taşındı") + `#itemMovedTo_*`; satır DOM'da kalır.
 - Hedef listede ürünün `itemId`'si DEĞİŞTİ (`I2RK5HPXPTLXRX` → `I27Q1U1LH127RY`); ASIN aynı. Geri alma ASIN ile eşleştirir.
 - Geri alma testi: Beğendiklerim → Hoparlör başarılı; ürün Hoparlör'de eski `itemId`'siyle (`I2RK5HPXPTLXRX`) geri göründü, Beğendiklerim boş.
+- 2. tur (sağlamlık düzeltmeleri sonrası, 2026-11-15): taşıma + geri alma yine başarılı; geri alınan satır da `wlt-moved` ile işaretlendi.
+- Not: Amazon taşımada "eklenme tarihi"ni sıfırlıyor (22 Haziran → 15 Kasım). Eklenti bunu düzeltemez; orijinal tarih JSON yedekte kalır.
