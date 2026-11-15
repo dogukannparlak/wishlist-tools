@@ -186,3 +186,4 @@ body:not(.wlt-edit) li.wlt-selected { outline: none !important; background: none
 .wlt-btn-done { font-weight: 600; }
 .wlt-btn-small { padding: 2px 10px; font-size: 12px; margin-left: 6px; vertical-align: middle; }
 .wlt-menu-li a { font-weight: 600; }
+.wlt-toolbar:focus { outline: none; }

@@ -554,7 +554,11 @@
     if (!on) clearSelection();
     if (menuLi) menuLi.querySelector('a').textContent = on ? 'Toplu düzenlemeyi kapat' : 'Toplu düzenle (taşı / seç)';
     updateCount();
-    if (on && bar) { try { bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* yoksay */ } }
+    if (on && bar) {
+      try { bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* yoksay */ }
+      // Odağı araç çubuğuna al: ⋯ menüsü kapanınca odak Amazon düğmesinde kalıp kısayolları engellemesin.
+      setTimeout(() => { try { bar.setAttribute('tabindex', '-1'); bar.focus({ preventScroll: true }); } catch (_) { /* yoksay */ } }, 50);
+    }
   }
 
   function closeAmazonPopover(fromEl) {
@@ -1069,14 +1073,17 @@
     if (isEditable(ae) || isEditable(e.target)) return;
     // Amazon'un kendi kısayollarıyla çakışmasın: yalnız odak body'de ya da bizim çubuklardayken.
     const inOurs = ae && ((bar && bar.contains(ae)) || (selbar && selbar.contains(ae)) || (ae.classList && ae.classList.contains('wlt-cb')));
-    if (!(ae === document.body || ae === document.documentElement || !ae || inOurs)) return;
     if (!bar || !editMode) return;
+    // Esc zararsız: yazı alanı dışında her yerde çalışır (ör. odak Amazon'un ⋯ düğmesinde kalmışsa).
+    if (e.key !== 'Escape' && !(ae === document.body || ae === document.documentElement || !ae || inOurs)) return;
     const k = e.key;
     if (k === 'a' || k === 'A') {
       if (busy()) return;
       e.preventDefault();
       selectAllNow();
     } else if (k === 'Escape') {
+      // Açık bir Amazon açılır penceresi varsa Esc onundur.
+      if ([...document.querySelectorAll('.a-popover')].some((p) => p.offsetParent && p.getAttribute('aria-hidden') !== 'true')) return;
       if (selected.size) { e.preventDefault(); clearSelection(); }
       else if (!busy()) { e.preventDefault(); setEditMode(false); }
     } else if (k === '/') {
