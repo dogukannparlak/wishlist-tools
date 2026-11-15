@@ -30,7 +30,9 @@ Bir şey yarıda kalırsa (hata, sayfa yenileme) iş hafızada durur. Sayfa aç�
 
 ### Liste özetleri ve önizleme
 Sol "Listelerim" menüsünde her listenin altında **son eklenme tarihi • ürün sayısı** görünür (ör. `14.11.2026 • 46 ürün`). ▸ okuna basınca listenin tamamı (en yeniden eskiye; görsel, başlık, tarih, fiyat) açılır, aynı anda 5 ürün görünür, tekerlek ya da kaydırma çubuğuyla kaydırılır; "Listeyi aç ↗" (yeni sekmede açar) ve "↻ Yenile" oradadır.
-- Sayı için her liste sonuna kadar okunur (yalnız GET, aralarda 800–1500 ms). İlk açılışta 24 liste ~1–2 dk'da dolar; sonuç 6 saat önbellekte kalır.
+- Sayı için her liste sonuna kadar okunur (yalnız GET, aralarda 800–1500 ms). İlk açılışta 24 liste ~1–2 dk'da dolar.
+- **Güncel kalma:** Açık liste her ziyarette yeniden okunur; diğer listeler 30 dakikadan eskiyse yenilenir.
+- **Arka planda:** Amazon.com.tr'nin herhangi bir sayfasını açtığında (ödeme, sepet ve giriş sayfaları hariç) eklenti sayfa tamamen yüklenip boşa çıkınca, düşük öncelikli isteklerle ve aralarda 2–4 sn bekleyerek eskimiş listeleri sessizce yeniler. Ekranda hiçbir şey değişmez; aynı anda yalnız bir sekme çalışır. Fiyat geçmişi de bu okumalarla birikir.
 - "Son güncelleme" = listedeki en yeni ürünün eklenme tarihi (Amazon liste değişiklik tarihini göstermiyor; çıkarılan ürünler tarihi etkilemez).
 - Taşıma/geri alma bitince kaynak ve hedef listenin özeti kendiliğinden yenilenir.
 

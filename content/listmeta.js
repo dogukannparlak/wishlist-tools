@@ -1,7 +1,10 @@
 // Listelerim menüsü: her listenin altına "03.05.2026 • 8 ürün" özeti ve ▸ ile açılan önizleme.
 // Veri: liste sayfaları aynı origin GET ile sonuna kadar okunur (sayfalar ve listeler arası
-// randomDelay), sonuç chrome.storage.local'da 6 saat önbelleklenir. Taşıma/geri alma bitince
-// kaynak ve hedef listenin özeti yenilenir. SİLME YOK, DIŞ İSTEK YOK, yalnız okuma.
+// randomDelay), sonuç chrome.storage.local'da liste başına saklanır (`wlt_lm_<id>`).
+// - Liste sayfasında: açık liste her ziyarette yenilenir; diğerleri 30 dk'dan eskiyse.
+// - Diğer Amazon sayfalarında (arka plan modu): sayfa boştayken, düşük öncelikle, tek sekmede
+//   (kilit) eskimiş listeler sessizce yenilenir; hiçbir şey çizilmez.
+// Taşıma/geri alma bitince kaynak ve hedef yenilenir. SİLME YOK, DIŞ İSTEK YOK, yalnız okuma.
 (function () {
   'use strict';
   const WLT = (globalThis.WLT = globalThis.WLT || {});
@@ -9,8 +12,14 @@
   const SEL = () => WLT.SEL;
   const dbg = (...a) => WLT.util && WLT.util.debug('[listmeta]', ...a);
 
-  const KEY = 'wlt_listmeta';
-  const TTL_MS = 6 * 60 * 60 * 1000;
+  const KEY = 'wlt_listmeta';            // eski (tek nesne) biçim: yalnız okunur
+  const PFX = 'wlt_lm_';                 // liste başına kayıt
+  const INDEX_KEY = 'wlt_lmidx';         // [{id,name}] — arka plan modu hangi listeleri bilsin
+  const BG_LOCK_KEY = 'wlt_lmbg';        // { owner, at } — aynı anda tek sekme
+  const TTL_MS = 30 * 60 * 1000;         // 30 dk'dan eski özet yenilenir
+  const BG = !location.pathname.startsWith('/hz/wishlist/');
+  const BG_SKIP = /^\/(gp\/buy|checkout|ap\/|gp\/cart|cart|gp\/your-account\/order)/; // ödeme/giriş sayfalarında hiç çalışma
+  const TAB_ID = Math.random().toString(36).slice(2);
   const PREVIEW_MAX = 500;   // önizlemede saklanan en fazla ürün
   const VISIBLE_ROWS = 5;    // panelde aynı anda görünen satır
   const CACHE_V = 2;         // önbellek biçimi (v1: yalnız ilk 8 ürün)
@@ -23,13 +32,42 @@
 
   // ---------------- depolama ----------------
   async function load() {
-    try { cache = (await chrome.storage.local.get(KEY))[KEY] || {}; } catch (_) { cache = {}; }
+    cache = {};
+    try {
+      const all = await chrome.storage.local.get(null);
+      Object.assign(cache, all[KEY] || {});
+      for (const [k, v] of Object.entries(all)) {
+        if (!k.startsWith(PFX) || !v) continue;
+        const id = k.slice(PFX.length);
+        if (!cache[id] || (v.fetchedAt || 0) >= (cache[id].fetchedAt || 0)) cache[id] = v;
+      }
+    } catch (_) { /* yoksay */ }
   }
-  let saveTimer = null;
-  function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { try { chrome.storage.local.set({ [KEY]: cache }); } catch (_) { /* yoksay */ } }, 200);
+  // Yalnız değişen listeyi yaz: sekmeler birbirinin kaydını ezmesin.
+  function save(id) {
+    if (!id) return;
+    try {
+      if (cache[id]) chrome.storage.local.set({ [PFX + id]: cache[id] });
+    } catch (_) { /* yoksay */ }
   }
+
+  // Başka sekme (ör. arka plan modu) bir listeyi yeniledi → bu sekmede de göster.
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      for (const [k, ch] of Object.entries(changes)) {
+        if (!k.startsWith(PFX) || !ch.newValue) continue;
+        const id = k.slice(PFX.length);
+        if (loading.has(id)) continue;
+        if (cache[id] && (cache[id].fetchedAt || 0) > (ch.newValue.fetchedAt || 0)) continue;
+        cache[id] = ch.newValue;
+        if (!BG) {
+          render(id);
+          try { document.dispatchEvent(new CustomEvent('wlt:listmeta', { detail: { id } })); } catch (_) { /* yoksay */ }
+        }
+      }
+    });
+  } catch (_) { /* yoksay */ }
 
   // ---------------- veri ----------------
   function fmtDate(iso) {
@@ -46,7 +84,7 @@
       if (page) await U().randomDelay();
       const url = new URL(path, location.origin);
       if (url.origin !== location.origin) break;
-      const res = await fetch(url.href, { method: 'GET', credentials: 'same-origin' });
+      const res = await fetch(url.href, { method: 'GET', credentials: 'same-origin', priority: BG ? 'low' : 'auto' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       doc.querySelectorAll(SEL().itemRow).forEach((li) => {
@@ -102,8 +140,9 @@
         // Taşıma/yedek sürerken Amazon'u yormayalım: bekle.
         while (WLT.mover && WLT.mover.isRunning && WLT.mover.isRunning()) await U().sleep(1500);
         const id = queue.shift();
-        if (!first) await U().randomDelay();
+        if (!first) await (BG ? U().randomDelay(2000, 4000) : U().randomDelay());
         first = false;
+        if (BG && !(await bgHoldLock())) { queue.length = 0; break; }
         loading.add(id);
         render(id);
         try {
@@ -114,9 +153,9 @@
           dbg('hata', id, cache[id].error);
         } finally {
           loading.delete(id);
-          save();
+          save(id);
           render(id);
-          try { document.dispatchEvent(new CustomEvent('wlt:listmeta', { detail: { id } })); } catch (_) { /* yoksay */ }
+          if (!BG) try { document.dispatchEvent(new CustomEvent('wlt:listmeta', { detail: { id } })); } catch (_) { /* yoksay */ }
         }
       }
     } finally {
@@ -173,6 +212,7 @@
   }
 
   function render(id) {
+    if (BG) return;
     const row = ensureUi(id);
     if (!row) return;
     const text = row.querySelector('.wlt-lm-text');
@@ -259,8 +299,7 @@
     const d = e.detail || {};
     if (d.phase === 'start') lastJob = d.job || null;
     else if (d.phase === 'end' && lastJob && !lastJob.dryRun) {
-      for (const l of [lastJob.source, lastJob.target]) if (l && l.id) { delete cache[l.id]; enqueue(l.id, true); }
-      save();
+      for (const l of [lastJob.source, lastJob.target]) if (l && l.id) enqueue(l.id, true);
       lastJob = null;
     }
   });
@@ -281,13 +320,56 @@
     return true;
   }
 
+  // ---------------- arka plan modu (liste dışı Amazon sayfaları) ----------------
+  // Tek sekme çalışsın: kilit 60 sn tazelenmezse başka sekme devralır.
+  async function bgHoldLock() {
+    try {
+      const cur = (await chrome.storage.local.get(BG_LOCK_KEY))[BG_LOCK_KEY];
+      if (cur && cur.owner !== TAB_ID && Date.now() - cur.at < 60000) return false;
+      await chrome.storage.local.set({ [BG_LOCK_KEY]: { owner: TAB_ID, at: Date.now() } });
+      return true;
+    } catch (_) { return false; }
+  }
+
+  const whenIdle = () => new Promise((res) => {
+    const go = () => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 8000 }) : setTimeout(res, 1500));
+    if (document.readyState === 'complete') setTimeout(go, 4000);
+    else window.addEventListener('load', () => setTimeout(go, 4000), { once: true });
+  });
+
+  async function initBackground() {
+    if (BG_SKIP.test(location.pathname)) return;
+    await whenIdle();
+    await load();
+    let index = [];
+    try { index = (await chrome.storage.local.get(INDEX_KEY))[INDEX_KEY] || []; } catch (_) { /* yoksay */ }
+    const ids = index.map((l) => l.id).filter((id) => isStale(id));
+    if (!ids.length) return;
+    if (!(await bgHoldLock())) return;
+    dbg('arka plan: eskimiş liste', ids.length);
+    for (const id of ids) enqueue(id, false);
+  }
+
+  // ---------------- liste sayfası ----------------
+  let forcedCurrent = false;
+  function saveIndex() {
+    const lists = WLT.dom.myLists();
+    if (!lists.length) return;
+    try { chrome.storage.local.set({ [INDEX_KEY]: lists }); } catch (_) { /* yoksay */ }
+  }
+
   async function init() {
+    if (BG) return initBackground();
     await load();
     for (const ms of [0, 1500, 4000]) {
       setTimeout(() => {
         if (!WLT.dom.myLists().length) return;
         watchNav();
+        saveIndex();
         renderAll();
+        // Açık liste her ziyarette yenilenir (önbellek ne kadar yeni olursa olsun).
+        const current = WLT.dom.currentListId();
+        if (!forcedCurrent && current) { forcedCurrent = true; if (!loading.has(current)) enqueue(current, true); }
         scheduleStale();
       }, ms);
     }

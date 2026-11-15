@@ -140,9 +140,9 @@
   }
 
   async function init() {
-    await load();
     const ul = document.querySelector(SEL().itemsContainer);
-    if (!ul) return;
+    if (!ul) return;              // liste sayfası değil: hiçbir şey yapma (kayıt listmeta üzerinden gelir)
+    await load();
     scanLive();
     let t = null;
     new MutationObserver((muts) => {
