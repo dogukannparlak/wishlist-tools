@@ -557,7 +557,18 @@
     if (on && bar) {
       try { bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* yoksay */ }
       // Odağı araç çubuğuna al: ⋯ menüsü kapanınca odak Amazon düğmesinde kalıp kısayolları engellemesin.
-      for (const ms of [60, 350]) setTimeout(() => { try { bar.setAttribute('tabindex', '-1'); bar.focus({ preventScroll: true }); } catch (_) { /* yoksay */ } }, ms);
+      // Amazon ⋯ menüsünü kapatırken odağı ⋯ düğmesine geri verir (zamanlaması değişken):
+      // birkaç kez kontrol et, odak oradaysa araç çubuğuna taşı.
+      for (const ms of [60, 250, 500, 800]) setTimeout(() => {
+        try {
+          const ae = document.activeElement;
+          if (ms === 60 || (ae && ae.closest && ae.closest(SEL.listOverflowTrigger)) || ae === document.body) {
+            if (ae && ae !== document.body && ae.blur) ae.blur();
+            bar.setAttribute('tabindex', '-1');
+            bar.focus({ preventScroll: true });
+          }
+        } catch (_) { /* yoksay */ }
+      }, ms);
     }
   }
 
@@ -1129,6 +1140,7 @@
 
   // ======================= başlangıç =========================================
   async function init() {
+    try { document.documentElement.dataset.wltVersion = chrome.runtime.getManifest().version; } catch (_) { /* yoksay */ }
     try { settings = Object.assign(settings, await WLT.store.getSettings()); } catch (_) { /* varsayılanlar */ }
     try {
       WLT.store.onSettingsChanged((s) => {
