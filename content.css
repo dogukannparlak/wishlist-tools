@@ -227,3 +227,11 @@ body:not(.wlt-edit) li.wlt-selected { outline: none !important; background: none
   -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent); mask-image: linear-gradient(to bottom, #000 88%, transparent); }
 .wlt-lm-scroll-more::-webkit-scrollbar { width: 6px; }
 .wlt-lm-scroll-more::-webkit-scrollbar-thumb { background: #BBBFBF; border-radius: 3px; }
+
+/* Fiyat geçmişi rozeti */
+.wlt-price { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 0 0; padding: 1px 7px; border-radius: 999px;
+  font: 600 11px/1.5 "Amazon Ember", Arial, sans-serif; color: #565959; background: #F7F8F8; border: 1px solid #E3E6E6; cursor: help; }
+.wlt-price-down { color: #067D62; background: #E8F5EF; border-color: #8FD0B8; }
+.wlt-price-up { color: #B12704; background: #FDECEA; border-color: #E8A79B; }
+.wlt-spark { vertical-align: middle; }
+.wlt-lm-item .wlt-price { margin-top: 2px; align-self: flex-start; font-size: 10px; padding: 0 6px; }

@@ -34,6 +34,9 @@ Sol "Listelerim" menüsünde her listenin altında **son eklenme tarihi • ür�
 - "Son güncelleme" = listedeki en yeni ürünün eklenme tarihi (Amazon liste değişiklik tarihini göstermiyor; çıkarılan ürünler tarihi etkilemez).
 - Taşıma/geri alma bitince kaynak ve hedef listenin özeti kendiliğinden yenilenir.
 
+### Fiyat geçmişi (yalnız Amazon, yalnız yerel)
+Liste özetleri ve açık liste okunurken her ürünün fiyatı günde bir kez bilgisayarında saklanır (ek istek yok). Fiyat değişen ürünlerde rozet çıkar: `⬇ %18 · en düşük 219,00 TL` ya da `⬆ %5`, liste sayfasında yanında küçük bir fiyat grafiği. Rozetin üzerine gelince son 12 günün fiyatları görünür. Geçmiş, eklenti kurulduktan sonra birikmeye başlar; fiyatı hiç değişmeyen ürünlerde rozet çıkmaz.
+
 ### JSON yedek
 Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:
 ```json

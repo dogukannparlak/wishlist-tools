@@ -59,6 +59,7 @@
           asin: it.asin,
           url: it.url,
           price: it.price && it.price.display,
+          pv: it.price && Number.isFinite(it.price.value) ? it.price.value : null,
           iso: U().parseTrDate(it.addedDateRaw || ''),
           img: src && IMG_RE.test(src) ? src : null,
         });
@@ -69,6 +70,8 @@
       path = next;
     }
     const items = [...seen.values()];
+    // Fiyat geçmişi: okuma zaten yapıldı, ek istek yok.
+    try { if (WLT.prices) await WLT.prices.record(items.map((i) => ({ asin: i.asin, title: i.title, value: i.pv }))); } catch (_) { /* yoksay */ }
     const dates = items.map((i) => i.iso).filter(Boolean).sort();
     const byDate = items.slice().sort((a, b) => (b.iso || '').localeCompare(a.iso || ''));
     return {
@@ -202,7 +205,8 @@
           it.img ? h('img', { src: it.img, alt: '', loading: 'lazy', width: '36', height: '36' }) : h('span', { class: 'wlt-lm-noimg', text: '🛒' }),
           h('span', { class: 'wlt-lm-item-body' },
             h('span', { class: 'wlt-lm-item-title', text: it.title }),
-            meta ? h('span', { class: 'wlt-lm-item-meta', text: meta }) : null));
+            meta ? h('span', { class: 'wlt-lm-item-meta', text: meta }) : null,
+            (WLT.prices && it.asin) ? WLT.prices.badge(it.asin, it.pv) : null));
       });
       const scroller = h('div', { class: 'wlt-lm-scroll', tabindex: '0', 'aria-label': 'Liste önizlemesi' }, rows);
       scroller.style.maxHeight = (VISIBLE_ROWS * 50) + 'px';
