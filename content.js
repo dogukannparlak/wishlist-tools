@@ -557,7 +557,7 @@
     if (on && bar) {
       try { bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* yoksay */ }
       // Odağı araç çubuğuna al: ⋯ menüsü kapanınca odak Amazon düğmesinde kalıp kısayolları engellemesin.
-      setTimeout(() => { try { bar.setAttribute('tabindex', '-1'); bar.focus({ preventScroll: true }); } catch (_) { /* yoksay */ } }, 50);
+      for (const ms of [60, 350]) setTimeout(() => { try { bar.setAttribute('tabindex', '-1'); bar.focus({ preventScroll: true }); } catch (_) { /* yoksay */ } }, ms);
     }
   }
 
@@ -1072,7 +1072,9 @@
     const ae = document.activeElement;
     if (isEditable(ae) || isEditable(e.target)) return;
     // Amazon'un kendi kısayollarıyla çakışmasın: yalnız odak body'de ya da bizim çubuklardayken.
-    const inOurs = ae && ((bar && bar.contains(ae)) || (selbar && selbar.contains(ae)) || (ae.classList && ae.classList.contains('wlt-cb')));
+    const inOurs = ae && ((bar && bar.contains(ae)) || (selbar && selbar.contains(ae)) || (ae.classList && ae.classList.contains('wlt-cb')) ||
+      // ⋯ menüsü kapandıktan sonra odak Amazon'un ⋯ düğmesinde kalabilir: nötr say.
+      !!(ae.closest && ae.closest(SEL.listOverflowTrigger)));
     if (!bar || !editMode) return;
     // Esc zararsız: yazı alanı dışında her yerde çalışır (ör. odak Amazon'un ⋯ düğmesinde kalmışsa).
     if (e.key !== 'Escape' && !(ae === document.body || ae === document.documentElement || !ae || inOurs)) return;
