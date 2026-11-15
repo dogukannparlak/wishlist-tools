@@ -116,6 +116,7 @@
           loading.delete(id);
           save();
           render(id);
+          try { document.dispatchEvent(new CustomEvent('wlt:listmeta', { detail: { id } })); } catch (_) { /* yoksay */ }
         }
       }
     } finally {
@@ -292,6 +293,6 @@
     }
   }
 
-  WLT.listmeta = { refresh: (id) => enqueue(id, true), cache: () => cache };
+  WLT.listmeta = { refresh: (id) => enqueue(id, true), cache: () => cache, isLoading: (id) => loading.has(id) };
   init();
 })();

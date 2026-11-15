@@ -235,3 +235,49 @@ body:not(.wlt-edit) li.wlt-selected { outline: none !important; background: none
 .wlt-price-up { color: #B12704; background: #FDECEA; border-color: #E8A79B; }
 .wlt-spark { vertical-align: middle; }
 .wlt-lm-item .wlt-price { margin-top: 2px; align-self: flex-start; font-size: 10px; padding: 0 6px; }
+
+/* "Tüm listelerim" sekmesi */
+body.wlt-ag-on #wishlist-page > .a-tab-content:not(.wlt-ag-pane) { display: none !important; }
+.wlt-ag-pane[hidden] { display: none !important; }
+.wlt-ag-pane { padding: 22px 26px 30px; font-family: "Amazon Ember", Arial, sans-serif; color: #0F1111; }
+.wlt-ag-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.wlt-ag-title { margin: 0; font-size: 26px; font-weight: 700; }
+.wlt-ag-tools { display: flex; gap: 10px; flex-wrap: wrap; }
+.wlt-ag-search { width: 340px; max-width: 100%; height: 38px; padding: 0 12px 0 34px; border: 1px solid #A6A6A6; border-radius: 8px; font-size: 14px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23565959' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center; }
+.wlt-ag-search:focus { outline: 2px solid #007185; outline-offset: 0; border-color: #007185; }
+.wlt-ag-sort { height: 38px; border: 1px solid #D5D9D9; border-radius: 8px; padding: 0 10px; background: #F0F2F2; font-size: 13px; }
+.wlt-ag-summary { margin: 10px 0 18px; color: #565959; font-size: 13px; }
+.wlt-ag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px; }
+.wlt-ag-cell { position: relative; }
+.wlt-ag-card { display: block; color: #0F1111 !important; text-decoration: none !important; }
+.wlt-ag-cover { position: relative; display: grid; aspect-ratio: 1 / 1; border: 1px solid #E3E6E6; border-radius: 14px; overflow: hidden; background: #fff;
+  transition: box-shadow .15s ease, border-color .15s ease; }
+.wlt-ag-card:hover .wlt-ag-cover { box-shadow: 0 4px 14px rgba(15,17,17,.12); border-color: #D5D9D9; }
+.wlt-ag-card:focus-visible .wlt-ag-cover { outline: 2px solid #007185; outline-offset: 2px; }
+.wlt-ag-cover img { width: 100%; height: 100%; object-fit: contain; background: #fff; min-width: 0; min-height: 0; }
+.wlt-ag-n1 img { padding: 14px; box-sizing: border-box; }
+.wlt-ag-n2 { grid-template-columns: 1fr 1fr; }
+.wlt-ag-n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.wlt-ag-n3 img:first-child { grid-row: span 2; }
+.wlt-ag-n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.wlt-ag-n2 img, .wlt-ag-n3 img, .wlt-ag-n4 img { padding: 6px; box-sizing: border-box; border-right: 1px solid #F3F3F3; border-bottom: 1px solid #F3F3F3; }
+.wlt-ag-empty { display: flex; align-items: center; justify-content: center; font-size: 42px; opacity: .45; background: #F7F8F8; }
+.wlt-ag-name { margin-top: 10px; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlt-ag-meta { margin-top: 2px; color: #8D9096; font-size: 13px; }
+.wlt-ag-busy .wlt-ag-meta { font-style: italic; }
+.wlt-ag-dots { all: unset; position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; background: rgba(240,242,242,.92);
+  text-align: center; line-height: 34px; font-size: 11px; letter-spacing: 1px; cursor: pointer; color: #0F1111; }
+.wlt-ag-dots:hover { background: #E3E6E6; }
+.wlt-ag-dots:focus-visible { outline: 2px solid #007185; }
+.wlt-ag-menu { position: absolute; top: 48px; right: 10px; z-index: 20; min-width: 170px; padding: 6px; background: #fff; border: 1px solid #D5D9D9;
+  border-radius: 10px; box-shadow: 0 6px 18px rgba(15,17,17,.15); }
+.wlt-ag-menu a, .wlt-ag-menu button { all: unset; display: block; box-sizing: border-box; width: 100%; padding: 7px 10px; border-radius: 6px; font-size: 13px;
+  color: #0F1111 !important; cursor: pointer; text-decoration: none !important; }
+.wlt-ag-menu a:hover, .wlt-ag-menu button:hover { background: #F0F8FA; }
+.wlt-ag-none { grid-column: 1 / -1; color: #565959; padding: 30px 0; text-align: center; }
+@media (max-width: 700px) {
+  .wlt-ag-pane { padding: 14px; }
+  .wlt-ag-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .wlt-ag-title { font-size: 20px; }
+}
