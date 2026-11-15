@@ -212,44 +212,21 @@
         if (sum > 0) scroller.style.maxHeight = sum + 'px';
       });
       if (rows.length > VISIBLE_ROWS) {
-        const up = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▲', title: 'Yukarı kaydır', 'aria-label': 'Yukarı kaydır' });
-        const down = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▼', title: 'Aşağı kaydır', 'aria-label': 'Aşağı kaydır' });
-        const pos = h('span', { class: 'wlt-lm-pos' });
-        // Satır yükseklikleri farklı: görünür aralığı gerçek satır konumlarından hesapla.
-        const range = () => {
-          const top = scroller.scrollTop, bot = top + scroller.clientHeight;
-          let f = -1, l = -1;
-          rows.forEach((r, k) => {
-            const t = r.offsetTop, b = t + r.offsetHeight;
-            if (b > top + 4 && t < bot - 4) { if (f < 0) f = k; l = k; }
-          });
-          return [Math.max(0, f), Math.max(0, l)];
-        };
-        const goTo = (k, smooth) => scroller.scrollTo({ top: rows[Math.max(0, Math.min(rows.length - 1, k))].offsetTop, behavior: smooth ? 'smooth' : 'auto' });
-        const step = (dir) => (e) => {
-          e.preventDefault(); e.stopPropagation();
-          const [f, l] = range();
-          const page = Math.max(1, l - f);
-          goTo(dir > 0 ? f + page : f - page, true);
-        };
-        up.addEventListener('click', step(-1));
-        down.addEventListener('click', step(1));
-        const sync = () => {
+        // Ok yok (Doğukan, 2026-11-15): tekerlek / kaydırma çubuğu; odaktayken ↑/↓ birer ürün.
+        const range0 = () => {
           const top = scroller.scrollTop;
-          up.disabled = top <= 1;
-          down.disabled = top + scroller.clientHeight >= scroller.scrollHeight - 1;
-          const [f, l] = range();
-          pos.textContent = `${f + 1}–${l + 1} / ${rows.length}`;
+          let f = 0;
+          rows.some((r, k) => { if (r.offsetTop + r.offsetHeight > top + 4) { f = k; return true; } return false; });
+          return f;
         };
-        scroller.addEventListener('scroll', sync, { passive: true });
+        const goTo = (k) => scroller.scrollTo({ top: rows[Math.max(0, Math.min(rows.length - 1, k))].offsetTop });
         scroller.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); goTo(range()[0] + 1); }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); goTo(range()[0] - 1); }
+          if (e.key === 'ArrowDown') { e.preventDefault(); goTo(range0() + 1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); goTo(range0() - 1); }
         });
-        kids.push(h('div', { class: 'wlt-lm-nav' }, up, pos, down));
-        kids.push(scroller);
-        requestAnimationFrame(() => requestAnimationFrame(sync));
-      } else kids.push(scroller);
+        scroller.classList.add('wlt-lm-scroll-more');
+      }
+      kids.push(scroller);
     }
     const refresh = h('button', { type: 'button', class: 'wlt-lm-refresh', text: loading.has(id) ? 'Yenileniyor…' : '↻ Yenile', disabled: loading.has(id) || undefined,
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); enqueue(id, true); } });

@@ -222,3 +222,8 @@ body:not(.wlt-edit) li.wlt-selected { outline: none !important; background: none
 .wlt-lm-arrow:hover { background: #F0F8FA; }
 .wlt-lm-arrow[disabled] { color: #C7C7C7; cursor: default; background: #fff; }
 .wlt-lm-pos { font-size: 11px; color: #565959; }
+/* Ok yok: kaydırma çubuğu görünür ve ince; altta hafif solma ipucu */
+.wlt-lm-scroll-more { scrollbar-width: thin; scrollbar-color: #BBBFBF transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent); mask-image: linear-gradient(to bottom, #000 88%, transparent); }
+.wlt-lm-scroll-more::-webkit-scrollbar { width: 6px; }
+.wlt-lm-scroll-more::-webkit-scrollbar-thumb { background: #BBBFBF; border-radius: 3px; }
