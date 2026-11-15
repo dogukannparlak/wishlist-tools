@@ -73,7 +73,7 @@
     const ok = by('success'), err = by('error'), skip = by('skipped');
     const verb = s.type === 'undo' ? 'geri taşındı' : 'taşındı';
     const panel = h('div', { class: 'wlt-result', role: 'status' });
-    const title = s.dryRun ? 'Kuru çalıştırma bitti' : s.cancelled ? 'İşlem durduruldu' : s.aborted ? 'İşlem yarıda kesildi' : 'İş bitti';
+    const title = s.dryRun ? 'Önizleme bitti' : s.cancelled ? 'İşlem durduruldu' : s.aborted ? 'İşlem yarıda kesildi' : 'İş bitti';
     panel.append(h('h3', { text: title }));
     const sub = [];
     if (s.source && s.target) sub.push(`“${s.source.name}” → “${s.target.name}”`);
@@ -102,7 +102,8 @@
     section('Atlanan', skip, true);
 
     const actions = h('div', { class: 'wlt-result-actions' });
-    if (err.length && !s.dryRun && s.source && WLT.dom.currentListId() === s.source.id && !busy()) {
+    const here = s.source && WLT.dom.currentListId() === s.source.id;
+    if (err.length && !s.dryRun && here && !busy()) {
       actions.append(
         h('button', {
           type: 'button', class: 'wlt-btn', text: 'Hatalıları tekrar dene',
@@ -110,7 +111,34 @@
         })
       );
     }
-    actions.append(h('button', { type: 'button', class: 'wlt-btn wlt-btn-primary', text: 'Kapat', onclick: () => panel.remove() }));
+    // Önizleme sonrası: aynı ürünler ve hedefle gerçek taşıma akışına (onay modalı + yedek kapısı) geç.
+    if (s.dryRun && s.type !== 'undo' && ok.length && here && s.target && !busy()) {
+      actions.append(
+        h('button', {
+          type: 'button', class: 'wlt-btn wlt-btn-primary', text: 'Şimdi gerçekten taşı',
+          onclick: () => {
+            const real = ok.map((i) => Object.assign({}, i, { status: 'pending', error: null }));
+            panel.remove();
+            moveFlow({ items: real, src: s.source, dst: s.target }, false);
+          },
+        })
+      );
+    }
+    // Gerçek taşıma bittiyse sayfadan geri al (geri alma batch'lerinde gösterme).
+    if (!s.dryRun && s.type !== 'undo' && ok.length && s.batchId && !busy()) {
+      actions.append(
+        h('button', {
+          type: 'button', class: 'wlt-btn', text: '↩ Geri al',
+          title: 'Bu taşımayı geri alır (önce onay sorarım)',
+          onclick: () => {
+            if (busy()) return;
+            Promise.resolve(WLT.undo.start(s.batchId, { dryRun: false }))
+              .catch((e) => toast('Geri alma başlamadı: ' + ((e && e.message) || e)));
+          },
+        })
+      );
+    }
+    actions.append(h('button', { type: 'button', class: 'wlt-btn', text: 'Kapat', onclick: () => panel.remove() }));
     panel.append(actions);
     document.body.append(panel);
     refreshBanner();
@@ -120,15 +148,23 @@
 
   // ======================= durum =============================================
   const selected = new Set(); // itemId
+  let anchorId = null;        // Shift aralığı için son tıklanan satır
   let backupRunning = false;
   let loadingAll = false;
-  let settings = { dryRun: false, debug: false, lastBackupAt: null };
+  let settings = { debug: false, lastBackupAt: null, recentTargets: [] };
+  let target = null;          // TEK kaynak: {id, name} | null (üst ve alt çubuk combobox'ları bunu gösterir)
+  let defaultApplied = false;
+  let undoBatch = null;
+  let pendingQueue = null;    // startJob → 'start' olayı: satır rozetleri için
   let bar = null;
+  let selbar = null;
   const refs = {};
   const busy = () => backupRunning || loadingAll || !!(WLT.mover && WLT.mover.isRunning());
 
   const rows = () => [...document.querySelectorAll(`${SEL.itemsContainer} ${SEL.itemRow}:not(.wlt-moved)`)];
+  const allRowEls = () => [...document.querySelectorAll(`${SEL.itemsContainer} ${SEL.itemRow}`)];
   const currentName = () => WLT.dom.currentListName() || 'Bu liste';
+  const isModalOpen = () => !!document.querySelector('.wlt-overlay');
 
   // ======================= onay kutuları =====================================
   function setSelected(li, on) {
@@ -138,6 +174,33 @@
     li.classList.toggle('wlt-selected', on);
     const cb = li.querySelector('.wlt-cb');
     if (cb) cb.checked = on;
+  }
+
+  // Tek satırı ya da (Shift ile) son tıklanandan bu satıra kadar olan görünür satırları aynı duruma getirir.
+  function toggleRow(li, on, shift) {
+    const id = li.dataset.itemid;
+    if (shift && anchorId) {
+      const vis = rows().filter((r) => r === li || r.getClientRects().length > 0);
+      const a = vis.findIndex((r) => r.dataset.itemid === anchorId);
+      const b = vis.indexOf(li);
+      if (a >= 0 && b >= 0) {
+        const lo = Math.min(a, b), hi = Math.max(a, b);
+        for (let i = lo; i <= hi; i++) setSelected(vis[i], on);
+        anchorId = id;
+        updateCount();
+        return;
+      }
+    }
+    setSelected(li, on);
+    anchorId = id;
+    updateCount();
+  }
+
+  function clearSelection() {
+    rows().forEach((li) => setSelected(li, false));
+    selected.clear();
+    anchorId = null;
+    updateCount();
   }
 
   // Taşınan satır Amazon'da "taşındı" kutusuyla sayfada kalır: seçimden çıkar, bir daha seçilemesin.
@@ -154,43 +217,272 @@
     li.dataset.wltCb = '1';
     li.classList.add('wlt-has-cb');
     const cb = h('input', { type: 'checkbox', class: 'wlt-cb', 'aria-label': 'Bu ürünü seç' });
-    const wrap = h('label', { class: 'wlt-cb-wrap', title: 'Taşımak için seç' }, cb);
+    const wrap = h('label', { class: 'wlt-cb-wrap', title: 'Taşımak için seç (Shift ile aralık seçilir)' }, cb);
     wrap.addEventListener('click', (e) => e.stopPropagation());
-    cb.addEventListener('change', () => { setSelected(li, cb.checked); updateCount(); });
+    cb.addEventListener('click', (e) => toggleRow(li, cb.checked, e.shiftKey));
     li.prepend(wrap);
     if (selected.has(li.dataset.itemid)) setSelected(li, true);
   }
+
+  // Karta tıklayınca seç (etkileşimli öğeler ve metin seçimi hariç).
+  const INTERACTIVE = 'a, button, input, select, textarea, label, [role=button], .a-button, .a-popover, [data-action]';
+  document.addEventListener('mousedown', (e) => {
+    // Shift+tıkta tarayıcının metin seçmesini engelle (aralık seçimi için).
+    if (e.shiftKey && e.button === 0 && e.target instanceof Element && !e.target.closest(INTERACTIVE) &&
+        e.target.closest(`${SEL.itemsContainer} ${SEL.itemRow}`)) e.preventDefault();
+  });
+  document.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const t = e.target;
+    if (!(t instanceof Element) || busy() || isModalOpen()) return;
+    const li = t.closest(`${SEL.itemsContainer} ${SEL.itemRow}`);
+    if (!li || !li.dataset.wltCb || li.classList.contains('wlt-moved')) return;
+    if (t.closest(INTERACTIVE)) return;
+    const sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && String(sel).trim()) return;
+    toggleRow(li, !selected.has(li.dataset.itemid), e.shiftKey);
+  });
 
   function updateCount() {
     const present = new Set(rows().map((r) => r.dataset.itemid));
     for (const id of [...selected]) if (!present.has(id)) selected.delete(id);
     if (!refs.count) return;
+    const b = busy();
     const key = selected.size + '/' + present.size;
     if (refs.count.dataset.k !== key) {
       refs.count.dataset.k = key;
       refs.count.replaceChildren(`${selected.size} seçili `, h('small', { text: `· ${present.size} ürün yüklü` }));
+      refs.selCount.textContent = `✅ ${selected.size} seçili`;
     }
-    const b = busy();
-    refs.move.disabled = b || selected.size === 0;
+    const none = b || selected.size === 0;
+    refs.move.disabled = none;
+    refs.preview.disabled = none;
+    refs.move2.disabled = none;
+    refs.preview2.disabled = none;
     for (const k of ['all', 'clear', 'search', 'backup']) refs[k].disabled = b;
-    refs.target.disabled = b;
+    refs.undo.disabled = b || !undoBatch;
+    combos.forEach(comboSync);
+    const showSel = selected.size > 0 && !b;
+    selbar.hidden = !showSel;
+    document.body.classList.toggle('wlt-has-selbar', showSel);
   }
 
-  // ======================= araç çubuğu =======================================
+  // ======================= hedef durumu + "son hedefler" =====================
   function targetLists() {
     const cur = WLT.dom.currentListId();
     return WLT.dom.myLists().filter((l) => l.id !== cur);
   }
 
-  function refreshTargets() {
-    if (!refs.target) return;
-    const keep = refs.target.value;
-    const lists = targetLists();
-    refs.target.replaceChildren(h('option', { value: '', text: lists.length ? 'Hedef liste seç…' : 'Liste bulunamadı' }));
-    for (const l of lists) refs.target.append(h('option', { value: l.id, text: l.name }));
-    if (keep && lists.some((l) => l.id === keep)) refs.target.value = keep;
+  function recentList() {
+    const r = settings && settings.recentTargets;
+    return Array.isArray(r) ? r.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string') : [];
   }
 
+  function setTarget(t) {
+    target = t && t.id ? { id: t.id, name: t.name } : null;
+    combos.forEach(comboSync);
+  }
+
+  function pushRecent(t) {
+    if (!t || !t.id) return;
+    const list = [{ id: t.id, name: t.name }].concat(recentList().filter((x) => x.id !== t.id)).slice(0, 3);
+    settings.recentTargets = list;
+    try {
+      Promise.resolve(WLT.store.setSettings({ recentTargets: list })).catch((e) => dbg('recentTargets yazılamadı', e));
+    } catch (e) { dbg('recentTargets yazılamadı', e); }
+  }
+
+  // Listelerim menüsünü yeniden oku: hedefi güncelle/temizle, açık combobox'ları yenile.
+  function refreshTargets() {
+    const lists = targetLists();
+    if (lists.length) {
+      if (target) {
+        const hit = lists.find((l) => l.id === target.id);
+        if (!hit) {
+          const gone = target.name;
+          setTarget(null);
+          toast(`“${gone}” listesi artık yok, hedefi yeniden seçmen gerek.`);
+        } else if (hit.name !== target.name) {
+          setTarget(hit);
+        }
+      }
+      if (!target && !defaultApplied) {
+        defaultApplied = true;
+        const def = recentList().map((r) => lists.find((l) => l.id === r.id)).find(Boolean);
+        if (def) setTarget(def);
+      }
+    }
+    combos.forEach((c) => { if (c.open) comboRender(c); });
+  }
+
+  // ======================= combobox (aranabilir hedef seçici) ================
+  const combos = [];
+  let comboSeq = 0;
+
+  function makeCombo() {
+    const uid = 'wlt-combo-' + ++comboSeq;
+    const input = h('input', {
+      type: 'text', class: 'wlt-input wlt-combo-input', role: 'combobox', autocomplete: 'off', spellcheck: 'false',
+      'aria-label': 'Hedef liste', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': uid + '-list',
+      placeholder: 'Hedef liste seç…',
+    });
+    const list = h('ul', { class: 'wlt-combo-list', id: uid + '-list', role: 'listbox', 'aria-label': 'Hedef listeler', hidden: true });
+    const root = h('div', { class: 'wlt-combo' }, input, h('span', { class: 'wlt-combo-caret', 'aria-hidden': 'true', text: '▾' }), list);
+    const c = { uid, root, input, list, open: false, typed: false, opts: [], active: -1 };
+    combos.push(c);
+
+    input.addEventListener('focus', () => { try { input.select(); } catch (_) { /* yoksay */ } });
+    input.addEventListener('click', () => comboOpen(c));
+    input.addEventListener('input', () => {
+      c.typed = true;
+      if (!c.open) comboOpen(c, true);
+      else comboRender(c);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!c.open) { comboOpen(c); return; }
+        if (!c.opts.length) return;
+        const n = c.opts.length;
+        comboActive(c, (c.active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
+      } else if (e.key === 'Enter') {
+        if (c.open) {
+          e.preventDefault(); e.stopPropagation();
+          if (c.opts[c.active]) comboChoose(c, c.opts[c.active].list);
+        }
+      } else if (e.key === 'Escape') {
+        if (c.open) { e.preventDefault(); e.stopPropagation(); comboClose(c); }
+      } else if (e.key === 'Tab') {
+        comboClose(c);
+      }
+    });
+    input.addEventListener('blur', () => comboClose(c));
+    list.addEventListener('mousedown', (e) => e.preventDefault()); // odak input'ta kalsın
+    list.addEventListener('click', (e) => {
+      const li = e.target instanceof Element && e.target.closest('.wlt-combo-opt');
+      if (!li) return;
+      const o = c.opts.find((x) => x.el === li);
+      if (o) comboChoose(c, o.list);
+    });
+    list.addEventListener('mousemove', (e) => {
+      const li = e.target instanceof Element && e.target.closest('.wlt-combo-opt');
+      const i = li ? c.opts.findIndex((x) => x.el === li) : -1;
+      if (i >= 0 && i !== c.active) comboActive(c, i, true);
+    });
+    comboSync(c);
+    return c;
+  }
+
+  function comboSync(c) {
+    c.input.disabled = busy();
+    if (c.open) return;
+    c.input.value = target ? target.name : '';
+    c.input.title = target ? target.name : '';
+  }
+
+  function comboActive(c, i, noScroll) {
+    const prev = c.opts[c.active];
+    if (prev) prev.el.classList.remove('wlt-active');
+    c.active = c.opts.length ? Math.max(0, Math.min(i, c.opts.length - 1)) : -1;
+    const o = c.opts[c.active];
+    if (!o) { c.input.removeAttribute('aria-activedescendant'); return; }
+    o.el.classList.add('wlt-active');
+    c.input.setAttribute('aria-activedescendant', o.el.id);
+    if (!noScroll) {
+      const top = o.el.offsetTop, bot = top + o.el.offsetHeight;
+      if (top < c.list.scrollTop) c.list.scrollTop = top;
+      else if (bot > c.list.scrollTop + c.list.clientHeight) c.list.scrollTop = bot - c.list.clientHeight;
+    }
+  }
+
+  function comboRender(c) {
+    const lists = targetLists();
+    const q = c.typed ? tr(c.input.value).trim() : '';
+    const match = (l) => !q || tr(l.name).includes(q);
+    const recent = recentList().map((r) => lists.find((l) => l.id === r.id)).filter(Boolean);
+    const recentIds = new Set(recent.map((l) => l.id));
+    const rec = recent.filter(match);
+    const rest = lists.filter((l) => !recentIds.has(l.id) && match(l));
+    c.list.replaceChildren();
+    c.opts = [];
+    const head = (t) => c.list.append(h('li', { class: 'wlt-combo-head', role: 'presentation', text: t }));
+    const add = (l) => {
+      const i = c.opts.length;
+      const el = h('li', {
+        class: 'wlt-combo-opt', role: 'option', id: `${c.uid}-opt-${i}`,
+        'aria-selected': target && target.id === l.id ? 'true' : 'false', text: l.name,
+      });
+      c.opts.push({ el, list: l });
+      c.list.append(el);
+    };
+    if (rec.length) { head('Son kullanılanlar'); rec.forEach(add); if (rest.length) head('Tüm listeler'); }
+    rest.forEach(add);
+    if (!c.opts.length) {
+      c.list.append(h('li', { class: 'wlt-combo-empty', role: 'presentation', text: lists.length ? 'Eşleşen liste yok' : 'Liste bulunamadı' }));
+    }
+    c.active = -1;
+    const si = c.typed ? -1 : c.opts.findIndex((o) => target && o.list.id === target.id);
+    comboActive(c, si >= 0 ? si : 0);
+    comboPosition(c);
+  }
+
+  // Liste position:fixed; görünür alanın içinde kalacak şekilde konumlanır (alt çubukta yukarı açılır).
+  function comboPosition(c) {
+    if (!c.open) return;
+    const r = c.input.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const width = Math.min(Math.max(r.width, 260), vw - 16);
+    const left = Math.max(8, Math.min(r.left, vw - width - 8));
+    const below = vh - r.bottom - 12, above = r.top - 12;
+    const up = below < 220 && above > below;
+    const s = c.list.style;
+    s.left = left + 'px';
+    s.width = width + 'px';
+    s.maxHeight = Math.max(120, Math.min(320, up ? above : below)) + 'px';
+    if (up) { s.top = 'auto'; s.bottom = vh - r.top + 4 + 'px'; } else { s.bottom = 'auto'; s.top = r.bottom + 4 + 'px'; }
+  }
+
+  const comboReposition = () => combos.forEach(comboPosition);
+
+  function comboOpen(c, keepTyped) {
+    if (c.open || c.input.disabled) return;
+    refreshTargets();
+    c.open = true;
+    if (!keepTyped) c.typed = false;
+    c.list.hidden = false;
+    c.input.setAttribute('aria-expanded', 'true');
+    comboRender(c);
+    if (combos.filter((x) => x.open).length === 1) {
+      window.addEventListener('resize', comboReposition);
+      window.addEventListener('scroll', comboReposition, true);
+    }
+  }
+
+  function comboClose(c) {
+    if (!c.open) return;
+    c.open = false;
+    c.typed = false;
+    c.list.hidden = true;
+    c.input.setAttribute('aria-expanded', 'false');
+    c.input.removeAttribute('aria-activedescendant');
+    comboSync(c);
+    if (!combos.some((x) => x.open)) {
+      window.removeEventListener('resize', comboReposition);
+      window.removeEventListener('scroll', comboReposition, true);
+    }
+  }
+
+  function comboChoose(c, l) {
+    setTarget(l);
+    comboClose(c);
+    c.input.blur(); // kısayollar (Enter/P) tekrar çalışsın
+  }
+
+  document.addEventListener('mousedown', (e) => {
+    combos.forEach((c) => { if (c.open && !c.root.contains(e.target)) comboClose(c); });
+  }, true);
+
+  // ======================= araç çubuğu =======================================
   async function withAllLoaded(fn) {
     loadingAll = true;
     updateCount();
@@ -204,34 +496,43 @@
     updateCount();
   }
 
+  const selectAllNow = () => withAllLoaded(() => { rows().forEach((li) => setSelected(li, true)); });
+
+  const SHORTCUT_HINT = 'Kısayollar (sayfada yazı alanında değilken):\nA — tümünü seç\nEsc — seçimi temizle\n/ — başlık aramaya git\nP — önizle\nEnter — seçilenleri taşı (hedef seçiliyse)\nShift+tık — aralık seç';
+
   function buildToolbar() {
-    refs.all = h('button', { type: 'button', class: 'wlt-btn', text: 'Tümünü seç',
-      onclick: () => withAllLoaded(() => { rows().forEach((li) => setSelected(li, true)); }) });
-    refs.clear = h('button', { type: 'button', class: 'wlt-btn', text: 'Seçimi temizle',
-      onclick: () => { rows().forEach((li) => setSelected(li, false)); selected.clear(); updateCount(); } });
+    refs.all = h('button', { type: 'button', class: 'wlt-btn', text: 'Tümünü seç', onclick: selectAllNow });
+    refs.clear = h('button', { type: 'button', class: 'wlt-btn', text: 'Seçimi temizle', onclick: clearSelection });
     refs.count = h('span', { class: 'wlt-count' });
     refs.query = h('input', { type: 'search', class: 'wlt-input', placeholder: 'Başlıkta ara (örn. kablo)', 'aria-label': 'Başlıkta ara' });
     refs.search = h('button', { type: 'button', class: 'wlt-btn', text: 'Eşleşenleri seç', onclick: selectMatches });
     refs.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') selectMatches(); });
-    refs.target = h('select', { class: 'wlt-select', 'aria-label': 'Hedef liste' });
-    refs.target.addEventListener('focus', refreshTargets);
-    refs.target.addEventListener('mousedown', refreshTargets);
-    refs.target.addEventListener('change', updateCount);
-    refs.dry = h('input', { type: 'checkbox' });
-    refs.dry.addEventListener('change', () => WLT.store.setSettings({ dryRun: refs.dry.checked }));
+    refs.hint = h('span', { class: 'wlt-hint', text: '⌨', title: SHORTCUT_HINT, 'aria-label': 'Klavye kısayolları', tabindex: '0' });
+    const combo = makeCombo();
+    refs.preview = h('button', { type: 'button', class: 'wlt-btn', text: 'Önizle', title: 'Hiçbir şey taşımadan ne olacağını göster (P)', onclick: onPreviewClick });
     refs.move = h('button', { type: 'button', class: 'wlt-btn wlt-btn-primary', text: 'Seçilenleri taşı', onclick: onMoveClick });
+    refs.undo = h('button', { type: 'button', class: 'wlt-btn', text: '↩ Son taşımayı geri al', disabled: true, onclick: onUndoLast });
     refs.backup = h('button', { type: 'button', class: 'wlt-btn', text: 'Tüm listeleri yedekle', onclick: () => runBackup() });
 
     bar = h('div', { class: 'wlt-toolbar', id: 'wlt-toolbar' },
-      h('div', { class: 'wlt-row' }, refs.all, refs.clear, refs.count, h('span', { class: 'wlt-sep' }), refs.query, refs.search),
+      h('div', { class: 'wlt-row' }, refs.all, refs.clear, refs.count, h('span', { class: 'wlt-sep' }), refs.query, refs.search, refs.hint),
       h('div', { class: 'wlt-row' },
-        h('label', { class: 'wlt-field' }, 'Hedef:', refs.target),
-        h('label', { class: 'wlt-switch', title: 'Açıkken hiçbir şey taşınmaz, yalnız ne olacağı gösterilir' },
-          refs.dry, h('span', { class: 'wlt-slider' }), h('span', { text: 'Dry-run' })),
-        h('span', { class: 'wlt-spacer' }), refs.move, refs.backup)
+        h('div', { class: 'wlt-field' }, h('span', { text: 'Hedef:' }), combo.root),
+        refs.preview, refs.move, refs.undo,
+        h('span', { class: 'wlt-spacer' }), refs.backup)
     );
-    refs.dry.checked = !!settings.dryRun;
-    refreshTargets();
+
+    // Alt sabit çubuk (≥1 seçiliyken): aynı hedef durumunu gösterir.
+    const combo2 = makeCombo();
+    refs.selCount = h('span', { class: 'wlt-selbar-count', text: '✅ 0 seçili' });
+    refs.preview2 = h('button', { type: 'button', class: 'wlt-btn', text: 'Önizle', title: 'Hiçbir şey taşımadan ne olacağını göster (P)', onclick: onPreviewClick });
+    refs.move2 = h('button', { type: 'button', class: 'wlt-btn wlt-btn-primary', text: 'Taşı →', onclick: onMoveClick });
+    refs.clear2 = h('button', { type: 'button', class: 'wlt-btn wlt-btn-icon', text: '✕', title: 'Seçimi temizle (Esc)', 'aria-label': 'Seçimi temizle', onclick: clearSelection });
+    selbar = h('div', { class: 'wlt-selbar', id: 'wlt-selbar', hidden: true },
+      refs.selCount,
+      h('div', { class: 'wlt-field' }, h('span', { text: 'Hedef' }), combo2.root),
+      refs.preview2, refs.move2, refs.clear2);
+    document.body.append(selbar);
     return bar;
   }
 
@@ -240,6 +541,7 @@
     if (!ul || !ul.parentElement) return false;
     if (!bar) buildToolbar();
     if (!bar.isConnected) ul.parentElement.insertBefore(bar, ul);
+    if (selbar && !selbar.isConnected) document.body.append(selbar);
     return true;
   }
 
@@ -256,6 +558,75 @@
       }
       toast(n ? `${n} ürün eşleşti ve seçildi.` : 'Eşleşen ürün çıkmadı.');
     });
+  }
+
+  // ---- "Son taşımayı geri al" ----
+  let undoSeq = 0;
+  async function refreshUndoBtn() {
+    if (!refs.undo) return;
+    const my = ++undoSeq;
+    let b = null;
+    try { b = await WLT.store.getLastUndoableBatch(); } catch (_) { /* yoksay */ }
+    if (my !== undoSeq) return;
+    undoBatch = b || null;
+    refs.undo.title = b
+      ? `“${b.source.name}” → “${b.target.name}” (${b.counts.success} ürün) taşımasını geri alır`
+      : 'Geri alınacak bir taşıma yok';
+    updateCount();
+  }
+
+  async function onUndoLast() {
+    if (busy()) return;
+    let b = null;
+    try { b = await WLT.store.getLastUndoableBatch(); } catch (_) { /* yoksay */ }
+    if (!b) { toast('Geri alınacak bir taşıma yok.'); refreshUndoBtn(); return; }
+    try { await WLT.undo.start(b.batchId, { dryRun: false }); }
+    catch (e) { toast('Geri alma başlamadı: ' + ((e && e.message) || e)); }
+    refreshUndoBtn();
+  }
+
+  // ======================= satır rozetleri ===================================
+  const BADGES = {
+    queued: ['⏳ sırada', 'wlt-b-queue'],
+    moving: ['🔄 taşınıyor', 'wlt-b-moving'],
+    done: ['✅ taşındı', 'wlt-b-ok'],
+    error: ['❌ hata', 'wlt-b-err'],
+    skipped: ['⏭ atlandı', 'wlt-b-skip'],
+    preview: ['👁 taşınacak', 'wlt-b-preview'],
+  };
+  const badges = new Map(); // itemId -> {kind, title}
+
+  function rowOfItem(item) {
+    if (!item) return null;
+    if (item.itemId) {
+      const li = document.querySelector(`${SEL.itemRow}[data-itemid="${item.itemId}"]`);
+      if (li) return li;
+    }
+    if (item.asin) return allRowEls().find((r) => WLT.dom.asinOf(r).asin === item.asin) || null;
+    return null;
+  }
+
+  function paintBadge(li) {
+    const b = badges.get(li.dataset.itemid);
+    let el = li.querySelector(':scope > .wlt-badge');
+    if (!b) { if (el) el.remove(); return; }
+    if (!el) { el = h('span', { class: 'wlt-badge' }); li.append(el); }
+    const def = BADGES[b.kind];
+    el.className = 'wlt-badge ' + def[1];
+    el.textContent = def[0];
+    if (b.title) el.setAttribute('title', b.title); else el.removeAttribute('title');
+  }
+
+  function setBadge(item, kind, title) {
+    const li = rowOfItem(item);
+    if (!li) return;
+    badges.set(li.dataset.itemid, { kind, title: title || '' });
+    paintBadge(li);
+  }
+
+  function clearBadges() {
+    badges.clear();
+    document.querySelectorAll('.wlt-badge').forEach((n) => n.remove());
   }
 
   // ======================= ilerleme kartı ====================================
@@ -288,15 +659,28 @@
     const d = e.detail || {};
     if (d.phase === 'start') {
       const j = d.job || {};
-      progress(j.dryRun ? 'Kuru çalıştırma başlıyor…' : 'Hadi başlayalım…', 0, true);
+      clearBadges();
+      if (pendingQueue) {
+        for (const it of pendingQueue) if (it.status === 'pending') setBadge(it, 'queued');
+        pendingQueue = null;
+      }
+      progress(j.dryRun ? 'Önizleme başlıyor…' : 'Hadi başlayalım…', 0, true);
     } else if (d.phase === 'progress') {
-      const verb = d.dryRun ? 'Kuru çalıştırma' : d.type === 'undo' ? 'Geri taşınıyor' : 'Taşınıyor';
+      const verb = d.dryRun ? 'Önizleme' : d.type === 'undo' ? 'Geri taşınıyor' : 'Taşınıyor';
       const n = d.sub === 'item-done' ? d.done : Math.min(d.done + 1, d.total);
       const t = (d.item && (d.item.title || d.item.asin)) || '';
       progress(`${verb}: ${n}/${d.total} — ${t}`, d.total ? (d.done / d.total) * 100 : 0, true);
-      if (d.sub === 'item-done' && !d.dryRun && d.status === 'success' && d.item && d.item.itemId) markMoved(d.item.itemId);
+      if (d.sub === 'item-start') {
+        setBadge(d.item, d.dryRun ? 'queued' : 'moving');
+      } else if (d.sub === 'item-done') {
+        if (d.status === 'success') setBadge(d.item, d.dryRun ? 'preview' : 'done');
+        else if (d.status === 'error') setBadge(d.item, 'error', (d.item && d.item.error) || '');
+        else setBadge(d.item, 'skipped', (d.item && d.item.error) || '');
+        if (!d.dryRun && d.status === 'success' && d.item && d.item.itemId) markMoved(d.item.itemId);
+      }
     } else if (d.phase === 'end') {
       progressHide();
+      refreshUndoBtn();
     }
     updateCount();
   });
@@ -361,59 +745,76 @@
   // ======================= taşıma akışı ======================================
   async function startJob(job) {
     let summary = null;
+    pendingQueue = job.items;
     try {
       summary = await WLT.mover.runJob(job);
     } catch (e) {
+      pendingQueue = null;
       toast('Bir şeyler ters gitti, ama kaldığın yerden devam edebilirsin. (' + ((e && e.message) || e) + ')');
       await refreshBanner();
       return null;
     }
+    pendingQueue = null;
     updateCount();
+    if (summary && !summary.dryRun && summary.type !== 'undo' && summary.success > 0) pushRecent(summary.target);
     showResult(summary);
+    refreshUndoBtn();
     return summary;
   }
 
-  async function onMoveClick() {
-    if (busy()) return;
+  // Seçili satırlardan {items, src, dst}; eksik varsa toast + null.
+  function gatherSelection() {
     const lis = rows().filter((li) => selected.has(li.dataset.itemid));
-    const targetId = refs.target.value;
-    if (!lis.length) { toast('Önce taşınacak ürünleri seç.'); return; }
-    if (!targetId) { toast('Hedef listeyi seçmeyi unutma.'); return; }
+    if (!lis.length) { toast('Önce taşınacak ürünleri seç.'); return null; }
+    if (!target) { toast('Hedef listeyi seçmeyi unutma.'); return null; }
     const src = { id: WLT.dom.currentListId(), name: currentName() };
-    const dst = targetLists().find((l) => l.id === targetId);
-    if (!src.id || !dst) { toast('Liste bilgisi okunamadı, sayfayı yenileyip tekrar dene.'); return; }
+    const dst = targetLists().find((l) => l.id === target.id);
+    if (!src.id || !dst) { toast('Liste bilgisi okunamadı, sayfayı yenileyip tekrar dene.'); return null; }
+    const items = lis.map((li) => {
+      const it = WLT.dom.readItem(li);
+      return { itemId: it.itemId, asin: it.asin, itemExternalId: it.itemExternalId, title: it.title, status: 'pending', error: null };
+    });
+    return { items, src, dst: { id: dst.id, name: dst.name } };
+  }
 
-    const s = await WLT.store.getSettings();
-    settings = Object.assign(settings, s);
-    const dry = !!s.dryRun;
+  // Ortak akış: dry=true → Önizle (onaysız, hiçbir şey taşınmaz); dry=false → onay modalı + yedek kapısı + gerçek taşıma.
+  async function moveFlow(g, dry) {
+    if (busy()) return;
+    const { items, src, dst } = g;
     if (!dry && (await WLT.store.getJob())) {
       toast('Yarım kalan bir iş var. Önce onu bitir ya da vazgeç.');
       refreshBanner();
       return;
     }
-
-    const items = lis.map((li) => {
-      const it = WLT.dom.readItem(li);
-      return { itemId: it.itemId, asin: it.asin, itemExternalId: it.itemExternalId, title: it.title, status: 'pending', error: null };
-    });
-    const preview = items.slice(0, 5).map((i) => '• ' + (i.title || i.asin || i.itemId)).join('\n') +
-      (items.length > 5 ? `\n…ve ${items.length - 5} ürün daha` : '');
-    const body = `${items.length} ürün, “${src.name}” listesinden “${dst.name}” listesine taşınacak.\n\n${preview}\n\n` +
-      (dry
-        ? 'Kuru çalıştırma: hiçbir şey taşınmayacak, yalnız ne olacağını göstereceğim.'
-        : 'Ürünler tek tek, aralarda kısa beklemeyle taşınır. Sayfayı kapatırsan kaldığın yerden devam edebilirsin.');
-    const c = await confirmModal({
-      title: dry ? 'Kuru çalıştıralım mı?' : 'Hadi taşıyalım mı?',
-      body,
-      buttons: [{ id: 'go', label: dry ? 'Kuru çalıştır' : 'Hadi taşıyalım', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
-    });
-    if (c !== 'go') return;
-    if (!dry && !(await backupGate())) return;
-
+    if (!dry) {
+      const preview = items.slice(0, 5).map((i) => '• ' + (i.title || i.asin || i.itemId)).join('\n') +
+        (items.length > 5 ? `\n…ve ${items.length - 5} ürün daha` : '');
+      const body = `${items.length} ürün, “${src.name}” listesinden “${dst.name}” listesine taşınacak.\n\n${preview}\n\n` +
+        'Ürünler tek tek, aralarda kısa beklemeyle taşınır. Sayfayı kapatırsan kaldığın yerden devam edebilirsin.';
+      const c = await confirmModal({
+        title: 'Hadi taşıyalım mı?',
+        body,
+        buttons: [{ id: 'go', label: 'Hadi taşıyalım', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
+      });
+      if (c !== 'go') return;
+      if (!(await backupGate())) return;
+    }
     await startJob({
-      batchId: U.uuid(), type: 'move', undoOf: null, dryRun: dry,
+      batchId: U.uuid(), type: 'move', undoOf: null, dryRun: !!dry,
       source: src, target: { id: dst.id, name: dst.name }, createdAt: U.nowIso(), items,
     });
+  }
+
+  async function onMoveClick() {
+    if (busy()) return;
+    const g = gatherSelection();
+    if (g) await moveFlow(g, false);
+  }
+
+  async function onPreviewClick() {
+    if (busy()) return;
+    const g = gatherSelection();
+    if (g) await moveFlow(g, true);
   }
 
   async function retryErrors(summary) {
@@ -525,7 +926,9 @@
     if (!document.querySelector(SEL.itemsContainer)) return;
     mountToolbar();
     rows().forEach(decorate);
+    if (badges.size) allRowEls().forEach(paintBadge);
     updateCount();
+    if (!menuRoot || !menuRoot.isConnected) attachMenuObserver();
   }
   function queueScan() {
     if (scanQueued) return;
@@ -537,6 +940,91 @@
     const root = (ul && ul.parentElement) || document.body;
     new MutationObserver(queueScan).observe(root, { childList: true, subtree: true });
   }
+
+  // ---- Listelerim menüsü: değişirse hedef seçiciyi yenile ----
+  let menuRoot = null;
+  let menuObs = null;
+  let menuTimer = null;
+  let menuSig = '';
+  let menuPoll = null;
+  const listsSig = () => WLT.dom.myLists().map((l) => l.id + '\t' + l.name).join('\n');
+
+  function menuCheck() {
+    menuTimer = null;
+    const sig = listsSig();
+    if (sig === menuSig) return;
+    menuSig = sig;
+    refreshTargets();
+  }
+  function queueMenuCheck() {
+    if (menuTimer) return;
+    menuTimer = setTimeout(menuCheck, 300);
+  }
+  function attachMenuObserver() {
+    const links = [...document.querySelectorAll(SEL.myListLinks)];
+    if (!links.length) return;
+    let root = links[0].parentElement;
+    while (root && !links.every((l) => root.contains(l))) root = root.parentElement;
+    if (menuObs) { menuObs.disconnect(); menuObs = null; }
+    if (menuPoll) { clearInterval(menuPoll); menuPoll = null; }
+    menuRoot = root || null;
+    // Ortak kapsayıcı sayfanın tamamıysa gözlemci pahalı olur: seyrek yoklama yap.
+    if (!root || root === document.body || root === document.documentElement) {
+      menuRoot = document.body;
+      menuPoll = setInterval(queueMenuCheck, 5000);
+      return;
+    }
+    menuObs = new MutationObserver(queueMenuCheck);
+    menuObs.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+  function onWake() {
+    if (document.visibilityState === 'hidden') return;
+    attachMenuObserver();
+    queueMenuCheck();
+    refreshUndoBtn();
+  }
+  document.addEventListener('visibilitychange', onWake);
+  window.addEventListener('focus', onWake);
+
+  // ======================= klavye kısayolları ================================
+  function isEditable(el) {
+    if (!el || el === document.body) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT') return !(el.classList && el.classList.contains('wlt-cb')) && !['checkbox', 'radio', 'button', 'submit'].includes(el.type);
+    return false;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (isModalOpen()) return;
+    const ae = document.activeElement;
+    if (isEditable(ae) || isEditable(e.target)) return;
+    // Amazon'un kendi kısayollarıyla çakışmasın: yalnız odak body'de ya da bizim çubuklardayken.
+    const inOurs = ae && ((bar && bar.contains(ae)) || (selbar && selbar.contains(ae)) || (ae.classList && ae.classList.contains('wlt-cb')));
+    if (!(ae === document.body || ae === document.documentElement || !ae || inOurs)) return;
+    if (!bar) return;
+    const k = e.key;
+    if (k === 'a' || k === 'A') {
+      if (busy()) return;
+      e.preventDefault();
+      selectAllNow();
+    } else if (k === 'Escape') {
+      if (selected.size) { e.preventDefault(); clearSelection(); }
+    } else if (k === '/') {
+      if (refs.query) { e.preventDefault(); refs.query.focus(); }
+    } else if (k === 'p' || k === 'P') {
+      if (busy() || !selected.size) return;
+      e.preventDefault();
+      onPreviewClick();
+    } else if (k === 'Enter') {
+      if (ae && (ae.tagName === 'BUTTON' || ae.tagName === 'A')) return; // butonun kendi Enter'ı çalışsın
+      if (busy() || !selected.size || !target) return;
+      e.preventDefault();
+      onMoveClick();
+    }
+  });
 
   // ======================= popup mesajları ===================================
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
@@ -554,11 +1042,10 @@
       }
       if (msg.type === 'WLT_UNDO') {
         if (busy()) { sendResponse({ ok: false, error: 'Şu an başka bir iş sürüyor' }); return false; }
-        WLT.store.getSettings().then((s) => {
-          sendResponse({ ok: true });
-          WLT.undo.start(msg.batchId, { dryRun: !!s.dryRun }).catch((e) => toast('Geri alma başlamadı: ' + ((e && e.message) || e)));
-        }).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
-        return true;
+        sendResponse({ ok: true });
+        Promise.resolve(WLT.undo.start(msg.batchId, { dryRun: false }))
+          .catch((e) => toast('Geri alma başlamadı: ' + ((e && e.message) || e)));
+        return false;
       }
       return false;
     });
@@ -570,14 +1057,17 @@
     try {
       WLT.store.onSettingsChanged((s) => {
         settings = Object.assign(settings, s);
-        if (refs.dry) refs.dry.checked = !!settings.dryRun;
+        combos.forEach((c) => { if (c.open) comboRender(c); });
       });
     } catch (_) { /* yoksay */ }
     try { await U.waitFor(SEL.itemsContainer, { timeout: 15000 }); } catch (_) { dbg('ürün listesi bulunamadı'); }
     scan();
     if (document.querySelector(SEL.itemsContainer)) observe();
     // "Listelerim" menüsü geç gelebilir
-    setTimeout(refreshTargets, 1500);
+    menuSig = listsSig();
+    refreshTargets();
+    for (const ms of [1500, 4000, 9000]) setTimeout(() => { attachMenuObserver(); menuCheck(); }, ms);
+    refreshUndoBtn();
     await checkJob();
   }
   init();

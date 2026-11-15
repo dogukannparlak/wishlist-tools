@@ -102,6 +102,8 @@ Backup = {
 - Ürün hedef listede yoksa → `skipped` (log'a da `skipped` + açıklama). Diğerleri devam eder.
 
 ## content.js → arayüz
+> UI v2 ile güncellendi: dry-run anahtarı yerine "Önizle" butonu, `<select>` yerine aranabilir combobox, alt sabit çubuk. Ayrıntı: docs/ui-v2.md.
+
 - Onay kutuları, araç çubuğu (`Tümünü seç`, `Seçimi temizle`, `N seçili`, arama kutusu + "Eşleşenleri seç", hedef liste `<select>` (açık liste hariç), `Dry-run` anahtarı, `Seçilenleri taşı`, `Tüm listeleri yedekle`), ilerleme çubuğu, sonuç paneli (taşınan/taşınamayan/atlanan listesi).
 - MutationObserver: `#g-items`'a eklenen yeni `li[data-itemid]`'lere onay kutusu ekler.
 - Onay modalı: "X ürün, 'A' listesinden 'B' listesine taşınacak" (+ dry-run ise "Kuru çalıştırma: hiçbir şey taşınmayacak").
@@ -110,7 +112,7 @@ Backup = {
 - Popup mesajları (`chrome.runtime.onMessage`):
   - `{type:'WLT_PING'}` → `{ok:true, listId, listName, lists, busy}`
   - `{type:'WLT_BACKUP'}` → yedeği başlatır, `{ok:true}` hemen döner (ilerlemeyi sayfada gösterir)
-  - `{type:'WLT_UNDO', batchId}` → `WLT.undo.start(batchId, {dryRun: settings.dryRun})`, `{ok:true}`
+  - `{type:'WLT_UNDO', batchId}` → `WLT.undo.start(batchId, {dryRun: false})`, `{ok:true}` (önizleme sayfadaki "Önizle" butonuyla)
 - Modallar sayfa içinde (popup kapanabildiği için onaylar sayfada istenir).
 
 ## popup/ → `popup.html`, `popup.js`, `popup.css`
