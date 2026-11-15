@@ -507,7 +507,7 @@
     refs.query = h('input', { type: 'search', class: 'wlt-input', placeholder: 'Başlıkta ara (örn. kablo)', 'aria-label': 'Başlıkta ara' });
     refs.search = h('button', { type: 'button', class: 'wlt-btn', text: 'Eşleşenleri seç', onclick: selectMatches });
     refs.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') selectMatches(); });
-    refs.hint = h('span', { class: 'wlt-hint', text: '⌨', title: SHORTCUT_HINT, 'aria-label': 'Klavye kısayolları', tabindex: '0' });
+    refs.hint = h('span', { class: 'wlt-hint', text: 'Kısayollar ⓘ', title: SHORTCUT_HINT, 'aria-label': 'Klavye kısayolları', tabindex: '0' });
     const combo = makeCombo();
     refs.preview = h('button', { type: 'button', class: 'wlt-btn', text: 'Önizle', title: 'Hiçbir şey taşımadan ne olacağını göster (P)', onclick: onPreviewClick });
     refs.move = h('button', { type: 'button', class: 'wlt-btn wlt-btn-primary', text: 'Seçilenleri taşı', onclick: onMoveClick });
