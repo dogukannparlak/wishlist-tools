@@ -20,7 +20,7 @@
     },
     snapshot(li, id) {
       return {
-        alert: this.text(li.querySelector(SEL().itemAlert(id))),
+        alert: this.text(li.querySelector(SEL().moveErrorAlert)),
         hadMovedText: this.successPattern.test(this.text(li)),
       };
     },
@@ -31,17 +31,18 @@
       return li.getClientRects().length === 0;
     },
     // {ok:true, signal} | {ok:false, error} | null (henüz belirsiz)
+    // Kalibrasyon (2026-11-15, gerçek taşıma): Amazon satırın içeriğini
+    // `.a-alert-inline-success` kutusuyla değiştirir: "<Hedef> hedefine taşındı",
+    // yanında `#itemMovedTo_*`. Yalnız bu açık sinyal başarı sayılır; satırın
+    // kaybolması/gizlenmesi tek başına başarı DEĞİLDİR (zaman aşımına düşer).
     detect(li, id, snap) {
       const live = li.isConnected ? li : this.liveRow(id);
-      if (!live) return { ok: true, signal: 'removed' };
-      if (this.isHidden(live)) return { ok: true, signal: 'hidden' };
-      const alertText = this.text(live.querySelector(SEL().itemAlert(id)));
-      if (alertText && alertText !== snap.alert) {
-        if (this.successPattern.test(alertText)) return { ok: true, signal: 'alert-moved' };
-        if (this.errorPattern.test(alertText)) return { ok: false, error: 'Amazon bir uyarı gösterdi: ' + alertText.slice(0, 160) };
-        return { ok: true, signal: 'alert' };
-      }
-      if (!snap.hadMovedText && this.successPattern.test(this.text(live))) return { ok: true, signal: 'text-moved' };
+      if (!live) return null;
+      const ok = live.querySelector(SEL().moveSuccessAlert);
+      if (ok && this.successPattern.test(this.text(ok))) return { ok: true, signal: 'success-alert' };
+      const bad = live.querySelector(SEL().moveErrorAlert);
+      const badText = this.text(bad);
+      if (badText && badText !== snap.alert) return { ok: false, error: 'Amazon bir uyarı gösterdi: ' + badText.slice(0, 160) };
       return null;
     },
     async wait(li, id, snap) {

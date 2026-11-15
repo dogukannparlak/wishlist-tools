@@ -127,7 +127,7 @@
   const refs = {};
   const busy = () => backupRunning || loadingAll || !!(WLT.mover && WLT.mover.isRunning());
 
-  const rows = () => [...document.querySelectorAll(`${SEL.itemsContainer} ${SEL.itemRow}`)];
+  const rows = () => [...document.querySelectorAll(`${SEL.itemsContainer} ${SEL.itemRow}:not(.wlt-moved)`)];
   const currentName = () => WLT.dom.currentListName() || 'Bu liste';
 
   // ======================= onay kutuları =====================================
@@ -358,7 +358,15 @@
       await refreshBanner();
       return null;
     }
-    for (const it of summary.items) if (it.status === 'success') selected.delete(it.itemId);
+    if (!summary.dryRun) {
+      // Taşınan satır Amazon'da "taşındı" kutusuyla sayfada kalır: seçimden çıkar, bir daha seçilemesin.
+      for (const it of summary.items) {
+        if (it.status !== 'success') continue;
+        const li = document.querySelector(`${SEL.itemRow}[data-itemid="${it.itemId}"]`);
+        if (li) { setSelected(li, false); li.classList.add('wlt-moved'); li.querySelector('.wlt-cb-wrap')?.remove(); }
+        selected.delete(it.itemId);
+      }
+    }
     updateCount();
     showResult(summary);
     return summary;

@@ -39,6 +39,10 @@
     moveTargetRow: (id, destListId) => `#regItemMove_${id}_${destListId}`,
     moveTargetRowClickableAncestor: '[data-action="move-to-list-on-select"]',
     popoverCloseButton: '.a-popover [data-action="a-popover-close"]',
+    // Taşıma sonrası satır içi kutular (2026-11-15 gerçek testte görüldü):
+    // başarı: "<Hedef> hedefine taşındı" + #itemMovedTo_*
+    moveSuccessAlert: '.a-alert-inline-success',
+    moveErrorAlert: '.a-alert-inline-error, .a-alert-inline-warning',
 
     // --- ASLA DOKUNULMAYACAKLAR (yalnız kontrol/test için) ---
     FORBIDDEN: ['[id^="delete-button-"]', '[data-action*="delete"]', '[name="submit.deleteItem"]'],

@@ -34,3 +34,8 @@ Keşif: 2026-11-15, oturum açık Chrome, yalnız okuma. Seçicilerin kodu: `sel
 
 ## Asla dokunulmayacak
 - `#delete-button-<itemId>` ("Kaldır") ve `data-action` içinde `delete` geçen her şey.
+
+## Gerçek taşıma testi (2026-11-15)
+- Hoparlör (1 ürün) → Beğendiklerim. Amazon'un kendi istekleri: `GET /hz/wishlist/movetolist/?listId&itemId&itemExternalId&asin&listType` (popover içeriği) ve `POST /hz/wishlist/moveitem` (taşıma). Eklenti bunları kendisi göndermez, yalnız arayüzü tıklar.
+- Başarı: satır içeriği `.a-alert-inline-success` kutusuyla değişir ("Beğendiklerim hedefine taşındı") + `#itemMovedTo_*`; satır DOM'da kalır.
+- Hedef listede ürünün `itemId`'si DEĞİŞTİ (`I2RK5HPXPTLXRX` → `I27Q1U1LH127RY`); ASIN aynı. Geri alma ASIN ile eşleştirir.
