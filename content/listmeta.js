@@ -230,7 +230,7 @@
     }
     const refresh = h('button', { type: 'button', class: 'wlt-lm-refresh', text: loading.has(id) ? 'Yenileniyor…' : '↻ Yenile', disabled: loading.has(id) || undefined,
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); enqueue(id, true); } });
-    const open = h('a', { class: 'wlt-lm-open', href: '/hz/wishlist/ls/' + id, text: 'Listeyi aç →' });
+    const open = h('a', { class: 'wlt-lm-open', href: '/hz/wishlist/ls/' + id, target: '_blank', rel: 'noopener', text: 'Listeyi aç ↗', title: 'Yeni sekmede aç' });
     const when = c && c.fetchedAt ? h('span', { class: 'wlt-lm-when', text: relTime(c.fetchedAt) }) : null;
     kids.push(h('div', { class: 'wlt-lm-foot' }, open, when, refresh));
     panel.replaceChildren(...kids);
