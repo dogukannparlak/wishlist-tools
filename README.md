@@ -34,6 +34,9 @@ Sol "Listelerim" menüsünde her listenin altında **son eklenme tarihi • ür�
 - "Son güncelleme" = listedeki en yeni ürünün eklenme tarihi (Amazon liste değişiklik tarihini göstermiyor; çıkarılan ürünler tarihi etkilemez).
 - Taşıma/geri alma bitince kaynak ve hedef listenin özeti kendiliğinden yenilenir.
 
+### Tüm listelerim sekmesi
+Amazon'daki **Listelerim | Diğer Listeler** sekmelerinin yanında **Tüm listelerim** sekmesi var. Bütün listeler kart olarak görünür: kapakta listedeki en yeni 1–4 ürünün görseli, altında ad ve `son eklenme • N ürün`. Karta tıkla → liste açılır; sağ üstteki ••• menüsünde "Yeni sekmede aç" ve "↻ Yenile". Üstteki kutu liste ve ürün adlarında arar ("Dune" → kitap); sıralama: menü sırası, son eklenen, ürün sayısı, ad. Adres `#wlt-all` ile biter, sayfa yenilense de sekme açık kalır.
+
 ### Fiyat geçmişi (yalnız Amazon, yalnız yerel)
 Liste özetleri ve açık liste okunurken her ürünün fiyatı günde bir kez bilgisayarında saklanır (ek istek yok). Fiyat değişen ürünlerde rozet çıkar: `⬇ %18 · en düşük 219,00 TL` ya da `⬆ %5`, liste sayfasında yanında küçük bir fiyat grafiği. Rozetin üzerine gelince son 12 günün fiyatları görünür. Geçmiş, eklenti kurulduktan sonra birikmeye başlar; fiyatı hiç değişmeyen ürünlerde rozet çıkmaz.
 

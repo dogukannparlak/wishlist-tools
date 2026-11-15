@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Wishlist Tools (Amazon.com.tr)",
   "short_name": "Wishlist Tools",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Amazon.com.tr istek listelerinde toplu taşıma, JSON yedek, günlük ve geri alma. Silme yok, her şey yerelde.",
   "permissions": [
     "storage",
