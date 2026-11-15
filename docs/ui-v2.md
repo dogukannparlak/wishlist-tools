@@ -24,3 +24,9 @@ Amaç: en az sürtünmeyle seçip taşımak. Kurallar değişmez: silme yok, ta�
 3. Günlük kartlarında rozet renkleri, tür ikonu (➡️ taşıma, ↩️ geri alma), daha okunur aralıklar. Boş durum metni samimi.
 4. Amazon'a uyumlu renkler (birincil `#FFD814`), açık/koyu tema korunur, 380px genişlik.
 5. Davranış ve `WLT.store` kullanımı aynı kalır; yalnız `getSettings().dryRun` kullanımı kalkar.
+
+## Toplu düzenleme modu (2026-11-15, Doğukan isteği)
+- Varsayılan kapalı. Giriş: Amazon'un liste ⋯ menüsüne (`#overflow-menu-popover-container ul`) eklenen "Toplu düzenle (taşı / seç)" öğesi; menü bulunamazsa 8 sn sonra ⋯ yanına küçük "Toplu düzenle" düğmesi.
+- Kapalıyken gizli: üst araç çubuğu, onay kutuları, alt çubuk, seçim vurgusu; kart tıklaması ve kısayollar çalışmaz.
+- Her zaman görünür: satır rozetleri, ilerleme kartı, sonuç paneli, yarım iş bandı, popup işlevleri.
+- Kapatma: "Bitti ✓", seçim boşken Esc, menü öğesi. İş sürerken kapatılamaz. Kapatınca seçim temizlenir.

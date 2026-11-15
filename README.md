@@ -18,6 +18,7 @@ Kodu güncelledikten sonra `chrome://extensions`'ta eklentinin ↻ (yeniden yük
 
 ## Kullanım
 ### Toplu taşıma
+0. Araçlar varsayılan olarak gizli. Liste başlığının sağındaki **⋯** menüsünden **Toplu düzenle (taşı / seç)**'ye bas. Kapatmak için araç çubuğundaki **Bitti ✓**, `Esc` (seçim boşken) ya da aynı menü öğesi.
 1. Kaynak listeyi aç. Üstteki araç çubuğunda: **Tümünü seç**, **Seçimi temizle**, seçili sayısı, arama kutusu (ör. "Oral-B" yaz → **Eşleşenleri seç**).
 2. **Hedef liste**yi seç (Listelerim menüsünden otomatik okunur).
 3. İstersen **Dry-run** anahtarını aç: hiçbir şey taşınmaz, sadece ne olacağı gösterilir.

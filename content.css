@@ -177,3 +177,12 @@ body.wlt-has-selbar .wlt-toast { bottom: 84px; }
   body.wlt-has-selbar { padding-bottom: 130px; }
   body.wlt-has-selbar .wlt-progress, body.wlt-has-selbar .wlt-result, body.wlt-has-selbar .wlt-toast { bottom: 140px; }
 }
+
+/* Toplu düzenleme modu: kapalıyken araç çubuğu, kutular, alt çubuk ve seçim vurgusu gizli */
+body:not(.wlt-edit) #wlt-toolbar,
+body:not(.wlt-edit) .wlt-cb-wrap,
+body:not(.wlt-edit) #wlt-selbar { display: none !important; }
+body:not(.wlt-edit) li.wlt-selected { outline: none !important; background: none !important; }
+.wlt-btn-done { font-weight: 600; }
+.wlt-btn-small { padding: 2px 10px; font-size: 12px; margin-left: 6px; vertical-align: middle; }
+.wlt-menu-li a { font-weight: 600; }

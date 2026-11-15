@@ -232,6 +232,7 @@
         e.target.closest(`${SEL.itemsContainer} ${SEL.itemRow}`)) e.preventDefault();
   });
   document.addEventListener('click', (e) => {
+    if (!editMode) return;
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     const t = e.target;
     if (!(t instanceof Element) || busy() || isModalOpen()) return;
@@ -262,7 +263,7 @@
     for (const k of ['all', 'clear', 'search', 'backup']) refs[k].disabled = b;
     refs.undo.disabled = b || !undoBatch;
     combos.forEach(comboSync);
-    const showSel = selected.size > 0 && !b;
+    const showSel = editMode && selected.size > 0 && !b;
     selbar.hidden = !showSel;
     document.body.classList.toggle('wlt-has-selbar', showSel);
   }
@@ -513,9 +514,10 @@
     refs.move = h('button', { type: 'button', class: 'wlt-btn wlt-btn-primary', text: 'Seçilenleri taşı', onclick: onMoveClick });
     refs.undo = h('button', { type: 'button', class: 'wlt-btn', text: '↩ Son taşımayı geri al', disabled: true, onclick: onUndoLast });
     refs.backup = h('button', { type: 'button', class: 'wlt-btn', text: 'Tüm listeleri yedekle', onclick: () => runBackup() });
+    refs.done = h('button', { type: 'button', class: 'wlt-btn wlt-btn-done', text: 'Bitti ✓', title: 'Toplu düzenlemeyi kapat (seçim temizlenir)', onclick: () => setEditMode(false) });
 
     bar = h('div', { class: 'wlt-toolbar', id: 'wlt-toolbar' },
-      h('div', { class: 'wlt-row' }, refs.all, refs.clear, refs.count, h('span', { class: 'wlt-sep' }), refs.query, refs.search, refs.hint),
+      h('div', { class: 'wlt-row' }, refs.all, refs.clear, refs.count, h('span', { class: 'wlt-sep' }), refs.query, refs.search, refs.hint, h('span', { class: 'wlt-spacer' }), refs.done),
       h('div', { class: 'wlt-row' },
         h('div', { class: 'wlt-field' }, h('span', { text: 'Hedef:' }), combo.root),
         refs.preview, refs.move, refs.undo,
@@ -535,6 +537,70 @@
     document.body.append(selbar);
     return bar;
   }
+
+  // ======================= toplu düzenleme modu ==============================
+  // Varsayılan kapalı: araç çubuğu, onay kutuları, alt çubuk ve kısayollar yalnız
+  // "⋯ → Toplu düzenle" ile açılınca görünür. Rozetler, ilerleme, sonuç paneli ve
+  // yarım iş bandı moddan bağımsız her zaman görünür.
+  let editMode = false;
+  let menuLi = null;
+
+  function setEditMode(on) {
+    on = !!on;
+    if (on === editMode) return;
+    if (!on && busy()) { toast('İş sürerken düzenleme kapatılamaz, bitmesini bekle.'); return; }
+    editMode = on;
+    document.body.classList.toggle('wlt-edit', on);
+    if (!on) clearSelection();
+    if (menuLi) menuLi.querySelector('a').textContent = on ? 'Toplu düzenlemeyi kapat' : 'Toplu düzenle (taşı / seç)';
+    updateCount();
+    if (on && bar) { try { bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* yoksay */ } }
+  }
+
+  function closeAmazonPopover(fromEl) {
+    const pop = fromEl && fromEl.closest('.a-popover');
+    const btn = pop && pop.querySelector('[data-action="a-popover-close"]');
+    try { if (btn) btn.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (_) { /* yoksay */ }
+  }
+
+  // "⋯" menüsüne kendi öğemizi ekle (Amazon menüyü yeniden çizerse tekrar eklenir).
+  function injectMenuItem() {
+    const menu = document.querySelector(SEL.listOverflowMenu);
+    const ul = menu && menu.querySelector('ul');
+    if (!ul) return false;
+    if (menuLi && ul.contains(menuLi)) return true;
+    document.getElementById('wlt-edit-fallback')?.remove();
+    const a = h('a', { href: '#', class: 'a-link-normal', id: 'wlt-edit-toggle', role: 'menuitem',
+      text: editMode ? 'Toplu düzenlemeyi kapat' : 'Toplu düzenle (taşı / seç)' });
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setEditMode(!editMode);
+      closeAmazonPopover(a);
+    });
+    menuLi = h('li', { class: 'a-align-top a-spacing-small wlt-menu-li' }, a);
+    ul.append(menuLi);
+    return true;
+  }
+
+  // Menü bulunamazsa yedek: "⋯" düğmesinin yanında küçük bir bağlantı.
+  function ensureEntryPoint(allowFallback) {
+    if (injectMenuItem()) { document.getElementById('wlt-edit-fallback')?.remove(); return; }
+    if (!allowFallback) return;
+    if (document.getElementById('wlt-edit-fallback')) return;
+    const trig = document.querySelector(SEL.listOverflowTrigger);
+    if (!trig || !trig.parentElement) return;
+    const b = h('button', { type: 'button', class: 'wlt-btn wlt-btn-small', id: 'wlt-edit-fallback', text: 'Toplu düzenle',
+      onclick: () => setEditMode(!editMode) });
+    trig.parentElement.insertBefore(b, trig.nextSibling);
+  }
+
+  // "⋯" açılınca menü içeriği geç gelebilir → kısa gecikmelerle tekrar dene.
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest(SEL.listOverflowTrigger)) {
+      for (const ms of [0, 80, 300, 800]) setTimeout(injectMenuItem, ms);
+    }
+  }, true);
 
   function mountToolbar() {
     const ul = document.querySelector(SEL.itemsContainer);
@@ -1004,7 +1070,7 @@
     // Amazon'un kendi kısayollarıyla çakışmasın: yalnız odak body'de ya da bizim çubuklardayken.
     const inOurs = ae && ((bar && bar.contains(ae)) || (selbar && selbar.contains(ae)) || (ae.classList && ae.classList.contains('wlt-cb')));
     if (!(ae === document.body || ae === document.documentElement || !ae || inOurs)) return;
-    if (!bar) return;
+    if (!bar || !editMode) return;
     const k = e.key;
     if (k === 'a' || k === 'A') {
       if (busy()) return;
@@ -1012,6 +1078,7 @@
       selectAllNow();
     } else if (k === 'Escape') {
       if (selected.size) { e.preventDefault(); clearSelection(); }
+      else if (!busy()) { e.preventDefault(); setEditMode(false); }
     } else if (k === '/') {
       if (refs.query) { e.preventDefault(); refs.query.focus(); }
     } else if (k === 'p' || k === 'P') {
@@ -1067,6 +1134,9 @@
     menuSig = listsSig();
     refreshTargets();
     for (const ms of [1500, 4000, 9000]) setTimeout(() => { attachMenuObserver(); menuCheck(); }, ms);
+    ensureEntryPoint(false);
+    for (const ms of [1000, 3000]) setTimeout(() => ensureEntryPoint(false), ms);
+    setTimeout(() => ensureEntryPoint(true), 8000);
     refreshUndoBtn();
     await checkJob();
   }

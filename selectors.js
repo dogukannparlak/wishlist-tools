@@ -39,6 +39,9 @@
     moveTargetRow: (id, destListId) => `#regItemMove_${id}_${destListId}`,
     moveTargetRowClickableAncestor: '[data-action="move-to-list-on-select"]',
     popoverCloseButton: '.a-popover [data-action="a-popover-close"]',
+    // Liste başlığındaki "⋯" menüsü (Listeyi yönet / Listeyi yazdır). "Toplu düzenle" buraya eklenir.
+    listOverflowTrigger: '#overflow-menu-popover-trigger',
+    listOverflowMenu: '#overflow-menu-popover-container',
     // Taşıma sonrası satır içi kutular (2026-11-15 gerçek testte görüldü):
     // başarı: "<Hedef> hedefine taşındı" + #itemMovedTo_*
     moveSuccessAlert: '.a-alert-inline-success',
