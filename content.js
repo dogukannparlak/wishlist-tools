@@ -1140,7 +1140,7 @@
 
   // ======================= başlangıç =========================================
   async function init() {
-    try { document.documentElement.dataset.wltVersion = chrome.runtime.getManifest().version; } catch (_) { /* yoksay */ }
+    try { const mf = chrome.runtime.getManifest(); document.documentElement.dataset.wltVersion = mf.version_name || mf.version; } catch (_) { /* yoksay */ }
     try { settings = Object.assign(settings, await WLT.store.getSettings()); } catch (_) { /* varsayılanlar */ }
     try {
       WLT.store.onSettingsChanged((s) => {

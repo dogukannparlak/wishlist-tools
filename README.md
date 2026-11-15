@@ -78,3 +78,5 @@ Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün l
 1. `debug` modunu aç, console'daki `[WLT]` hatalarına bak.
 2. DevTools'ta ilgili öğeyi incele, `selectors.js`'i güncelle (`docs/amazon-dom.md`'de mevcut yapı anlatılıyor).
 3. Taşıma başarısını algılayan sinyaller `content/mover.js` → `WLT.mover.SUCCESS_CHECK` içinde.
+
+Sürüm geçmişi ve sürüm kuralı: [CHANGELOG.md](CHANGELOG.md)
