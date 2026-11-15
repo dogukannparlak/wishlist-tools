@@ -28,6 +28,12 @@ Kodu güncelledikten sonra `chrome://extensions`'ta eklentinin ↻ (yeniden yük
 
 Bir şey yarıda kalırsa (hata, sayfa yenileme) iş hafızada durur. Sayfa açılınca "Yarım kalan iş var" bandı çıkar: **Devam et**, **Hatalıları tekrar dene** ya da **Vazgeç**.
 
+### Liste özetleri ve önizleme
+Sol "Listelerim" menüsünde her listenin altında **son eklenme tarihi • ürün sayısı** görünür (ör. `14.11.2026 • 46 ürün`). ▸ okuna basınca en yeni 8 ürün (görsel, başlık, tarih, fiyat) açılır; "Listeyi aç →" ve "↻ Yenile" oradadır.
+- Sayı için her liste sonuna kadar okunur (yalnız GET, aralarda 800–1500 ms). İlk açılışta 24 liste ~1–2 dk'da dolar; sonuç 6 saat önbellekte kalır.
+- "Son güncelleme" = listedeki en yeni ürünün eklenme tarihi (Amazon liste değişiklik tarihini göstermiyor; çıkarılan ürünler tarihi etkilemez).
+- Taşıma/geri alma bitince kaynak ve hedef listenin özeti kendiliğinden yenilenir.
+
 ### JSON yedek
 Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:
 ```json
