@@ -207,7 +207,11 @@
       const scroller = h('div', { class: 'wlt-lm-scroll', tabindex: '0', 'aria-label': 'Liste önizlemesi' }, rows);
       const rowH = () => (rows[0] && rows[0].offsetHeight) || 50;
       scroller.style.maxHeight = (VISIBLE_ROWS * 50) + 'px';
-      requestAnimationFrame(() => { scroller.style.maxHeight = (VISIBLE_ROWS * rowH()) + 'px'; });
+      // Satır yükseklikleri farklı (1–2 satırlık başlık): ilk N satırın gerçek toplamı kadar göster.
+      requestAnimationFrame(() => {
+        const sum = rows.slice(0, VISIBLE_ROWS).reduce((t, r) => t + r.offsetHeight, 0);
+        if (sum > 0) scroller.style.maxHeight = sum + 'px';
+      });
       if (rows.length > VISIBLE_ROWS) {
         const up = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▲', title: 'Yukarı kaydır', 'aria-label': 'Yukarı kaydır' });
         const down = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▼', title: 'Aşağı kaydır', 'aria-label': 'Aşağı kaydır' });
