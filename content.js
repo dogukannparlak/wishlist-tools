@@ -140,6 +140,15 @@
     if (cb) cb.checked = on;
   }
 
+  // Taşınan satır Amazon'da "taşındı" kutusuyla sayfada kalır: seçimden çıkar, bir daha seçilemesin.
+  // (Taşıma, geri alma ve devam ettirme yollarının hepsi wlt:job olayından buraya gelir.)
+  function markMoved(itemId) {
+    const li = document.querySelector(`${SEL.itemRow}[data-itemid="${itemId}"]`);
+    if (li) { setSelected(li, false); li.classList.add('wlt-moved'); li.querySelector('.wlt-cb-wrap')?.remove(); }
+    selected.delete(itemId);
+    updateCount();
+  }
+
   function decorate(li) {
     if (li.dataset.wltCb || !li.dataset.itemid) return;
     li.dataset.wltCb = '1';
@@ -285,6 +294,7 @@
       const n = d.sub === 'item-done' ? d.done : Math.min(d.done + 1, d.total);
       const t = (d.item && (d.item.title || d.item.asin)) || '';
       progress(`${verb}: ${n}/${d.total} — ${t}`, d.total ? (d.done / d.total) * 100 : 0, true);
+      if (d.sub === 'item-done' && !d.dryRun && d.status === 'success' && d.item && d.item.itemId) markMoved(d.item.itemId);
     } else if (d.phase === 'end') {
       progressHide();
     }
@@ -357,15 +367,6 @@
       toast('Bir şeyler ters gitti, ama kaldığın yerden devam edebilirsin. (' + ((e && e.message) || e) + ')');
       await refreshBanner();
       return null;
-    }
-    if (!summary.dryRun) {
-      // Taşınan satır Amazon'da "taşındı" kutusuyla sayfada kalır: seçimden çıkar, bir daha seçilemesin.
-      for (const it of summary.items) {
-        if (it.status !== 'success') continue;
-        const li = document.querySelector(`${SEL.itemRow}[data-itemid="${it.itemId}"]`);
-        if (li) { setSelected(li, false); li.classList.add('wlt-moved'); li.querySelector('.wlt-cb-wrap')?.remove(); }
-        selected.delete(it.itemId);
-      }
     }
     updateCount();
     showResult(summary);

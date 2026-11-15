@@ -240,6 +240,8 @@
         let didRealMove = false;
         try {
           li = await findItemRow(item);
+          // Geri almada itemId boş gelir (ASIN ile bulunur): bulunan satırın ID'sini yaz ki günlük ve arayüz doğru satırı göstersin.
+          if (li && !item.itemId) item.itemId = li.dataset.itemid;
           if (!li) {
             status = 'skipped';
             error = 'Ürün bu listede bulunamadı';
@@ -260,7 +262,7 @@
         item.error = error;
         if (!job.dryRun) {
           try {
-            await store.updateJobItem(i, { status, error });
+            await store.updateJobItem(i, { status, error, itemId: item.itemId });
             await store.appendLog([logEntry(job, item, li, status, error)]);
           } catch (e) {
             dbg('kayıt yazılamadı', e);
