@@ -213,7 +213,7 @@ body:not(.wlt-edit) li.wlt-selected { outline: none !important; background: none
 .wlt-lm-refresh { all: unset; cursor: pointer; color: #007185; font-size: 11px; padding: 1px 4px; border-radius: 4px; }
 .wlt-lm-refresh:hover { background: #F0F8FA; }
 .wlt-lm-refresh[disabled] { color: #8D9096; cursor: default; }
-.wlt-lm-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.wlt-lm-scroll { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .wlt-lm-scroll:focus-visible { outline: 2px solid #007185; outline-offset: 1px; border-radius: 6px; }
 .wlt-lm-item { min-height: 42px; box-sizing: border-box; }
 .wlt-lm-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }

@@ -205,7 +205,6 @@
             meta ? h('span', { class: 'wlt-lm-item-meta', text: meta }) : null));
       });
       const scroller = h('div', { class: 'wlt-lm-scroll', tabindex: '0', 'aria-label': 'Liste önizlemesi' }, rows);
-      const rowH = () => (rows[0] && rows[0].offsetHeight) || 50;
       scroller.style.maxHeight = (VISIBLE_ROWS * 50) + 'px';
       // Satır yükseklikleri farklı (1–2 satırlık başlık): ilk N satırın gerçek toplamı kadar göster.
       requestAnimationFrame(() => {
@@ -216,21 +215,36 @@
         const up = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▲', title: 'Yukarı kaydır', 'aria-label': 'Yukarı kaydır' });
         const down = h('button', { type: 'button', class: 'wlt-lm-arrow', text: '▼', title: 'Aşağı kaydır', 'aria-label': 'Aşağı kaydır' });
         const pos = h('span', { class: 'wlt-lm-pos' });
-        const step = (dir) => (e) => { e.preventDefault(); e.stopPropagation(); scroller.scrollBy({ top: dir * (VISIBLE_ROWS - 1) * rowH(), behavior: 'smooth' }); };
+        // Satır yükseklikleri farklı: görünür aralığı gerçek satır konumlarından hesapla.
+        const range = () => {
+          const top = scroller.scrollTop, bot = top + scroller.clientHeight;
+          let f = -1, l = -1;
+          rows.forEach((r, k) => {
+            const t = r.offsetTop, b = t + r.offsetHeight;
+            if (b > top + 4 && t < bot - 4) { if (f < 0) f = k; l = k; }
+          });
+          return [Math.max(0, f), Math.max(0, l)];
+        };
+        const goTo = (k, smooth) => scroller.scrollTo({ top: rows[Math.max(0, Math.min(rows.length - 1, k))].offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+        const step = (dir) => (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const [f, l] = range();
+          const page = Math.max(1, l - f);
+          goTo(dir > 0 ? f + page : f - page, true);
+        };
         up.addEventListener('click', step(-1));
         down.addEventListener('click', step(1));
         const sync = () => {
           const top = scroller.scrollTop;
           up.disabled = top <= 1;
           down.disabled = top + scroller.clientHeight >= scroller.scrollHeight - 1;
-          const first = Math.min(rows.length, Math.round(top / rowH()) + 1);
-          const last = Math.min(rows.length, first + VISIBLE_ROWS - 1);
-          pos.textContent = `${first}–${last} / ${rows.length}`;
+          const [f, l] = range();
+          pos.textContent = `${f + 1}–${l + 1} / ${rows.length}`;
         };
         scroller.addEventListener('scroll', sync, { passive: true });
         scroller.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); scroller.scrollBy({ top: rowH() }); }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); scroller.scrollBy({ top: -rowH() }); }
+          if (e.key === 'ArrowDown') { e.preventDefault(); goTo(range()[0] + 1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); goTo(range()[0] - 1); }
         });
         kids.push(h('div', { class: 'wlt-lm-nav' }, up, pos, down));
         kids.push(scroller);
