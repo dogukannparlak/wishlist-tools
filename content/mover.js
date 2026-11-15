@@ -56,9 +56,11 @@
         }
         await U().sleep(this.intervalMs);
       }
-      throw new Error(
+      const err = new Error(
         'Taşıma onaylanamadı (' + this.timeoutMs / 1000 + ' sn). Ürün yine de taşınmış olabilir; listeyi yenileyip kontrol et.'
       );
+      err.timeout = true;
+      throw err;
     },
   };
 
@@ -92,6 +94,8 @@
     try { li.scrollIntoView({ block: 'center' }); } catch (_) { /* yoksay */ }
 
     const snap = SUCCESS_CHECK.snapshot(li, id);
+    const { asin } = WLT.dom.asinOf(li); // tıklamadan önce oku: taşınınca satır içeriği değişir
+    const sourceListId = WLT.dom.currentListId();
     const btn = li.querySelector(SEL().moveButtonClickable(id)) || li.querySelector(SEL().moveButton(id));
     if (!btn) throw new Error('Bu ürünün "Taşı" düğmesi bulunamadı');
     dbg(id, 'taşı düğmesine tıklanıyor');
@@ -113,9 +117,38 @@
     try {
       const signal = await SUCCESS_CHECK.wait(li, id, snap);
       dbg(id, 'taşındı, sinyal:', signal);
+    } catch (e) {
+      if (!e || !e.timeout || !asin || !sourceListId) throw e;
+      // Sinyal gelmedi: kaynak listeyi sunucudan oku (yalnız GET). ASIN yoksa taşınmış demektir.
+      dbg(id, 'zaman aşımı, kaynak liste sunucudan doğrulanıyor');
+      let asins;
+      try { asins = await readListAsins(sourceListId); } catch (_) { throw e; }
+      if (asins && !asins.has(asin)) { dbg(id, 'doğrulandı: kaynakta yok, taşınmış'); return; }
+      throw e;
     } finally {
       closePopover();
     }
+  }
+
+  // Bir listenin tüm ASIN'lerini sunucudan okur (aynı origin GET, sayfalar arası randomDelay).
+  // Liste sonuna ulaşılamazsa null döner (emin olunamadı).
+  async function readListAsins(listId) {
+    const out = new Set();
+    let path = '/hz/wishlist/ls/' + encodeURIComponent(listId);
+    for (let page = 0; page < 200 && path; page++) {
+      if (page) await U().randomDelay();
+      const url = new URL(path, location.origin);
+      if (url.origin !== location.origin) return null;
+      const res = await fetch(url.href, { method: 'GET', credentials: 'same-origin' });
+      if (!res.ok) return null;
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      doc.querySelectorAll(SEL().itemRow).forEach((li) => { const a = WLT.dom.asinOf(li).asin; if (a) out.add(a); });
+      if (doc.querySelector(SEL().endOfListMarker) || doc.querySelector(SEL().emptyListSection)) return out;
+      const next = doc.querySelector(SEL().showMoreUrlInput)?.value;
+      if (!next || next === path) return null;
+      path = next;
+    }
+    return null;
   }
 
   // ---- Satır bulma / tembel yükleme -----------------------------------------
