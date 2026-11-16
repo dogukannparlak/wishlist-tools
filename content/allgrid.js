@@ -72,10 +72,10 @@
     const dots = h('button', { type: 'button', class: 'wlt-ag-dots', 'aria-label': 'Liste menüsü', 'aria-haspopup': 'menu', text: '•••',
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); const open = menu.hidden; closeMenus(menu); menu.hidden = !open; } });
 
-    const drops = c && !c.error && WLT.prices && WLT.prices.ready() ? WLT.prices.dropCount(c.preview) : 0;
+    const drops = (!WLT.prefs || WLT.prefs.get('dropCounter')) && c && !c.error && WLT.prices && WLT.prices.ready() ? WLT.prices.dropCount(c.preview) : 0;
     const cov = cover(c);
     if (drops) cov.append(h('span', { class: 'wlt-ag-drop', title: 'Fiyatı son değişimde düşen ürün sayısı (yerel fiyat geçmişine göre)', text: `⬇ ${drops} üründe indirim` }));
-    const tag = WLT.tags ? WLT.tags.get(l.id) : null;
+    const tag = WLT.tags && WLT.tags.visible() ? WLT.tags.get(l.id) : null;
     if (tag && tag.c) cov.style.setProperty('--wlt-tag', tag.c);
     if (tag && tag.c) cov.classList.add('wlt-ag-tagged');
     const a = h('a', { class: 'wlt-ag-card' + (loading ? ' wlt-ag-busy' : ''), href: url, 'data-id': l.id, title: l.name },
@@ -110,7 +110,7 @@
     const shown = sorted(all.filter(matches));
     const total = all.reduce((t, l) => t + ((l.c && l.c.count) || 0), 0);
     const pending = all.filter((l) => !l.c).length;
-    const drops = WLT.prices && WLT.prices.ready() ? all.reduce((t, l) => t + (l.c && !l.c.error ? WLT.prices.dropCount(l.c.preview) : 0), 0) : 0;
+    const drops = (!WLT.prefs || WLT.prefs.get('dropCounter')) && WLT.prices && WLT.prices.ready() ? all.reduce((t, l) => t + (l.c && !l.c.error ? WLT.prices.dropCount(l.c.preview) : 0), 0) : 0;
     summaryEl.textContent = `${all.length} liste · ${total} ürün` + (drops ? ` · ⬇ ${drops} üründe indirim` : '') + (pending ? ` · ${pending} liste okunuyor…` : '') +
       (query ? ` · ${shown.length} eşleşme` : '');
     gridEl.replaceChildren(...(shown.length ? shown.map(card) : [h('div', { class: 'wlt-ag-none', text: 'Eşleşen liste yok 🍃' })]));
@@ -182,7 +182,7 @@
   // Liste özetleri geldikçe ızgarayı tazele (toplu, kısa gecikmeyle)
   let rt = null;
   document.addEventListener('wlt:listmeta', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
-  for (const ev of ['wlt:prices', 'wlt:tags']) document.addEventListener(ev, () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  for (const ev of ['wlt:prices', 'wlt:tags', 'wlt:prefs']) document.addEventListener(ev, () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 
   function init() {
     if (!injectTab()) return false;

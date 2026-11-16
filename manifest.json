@@ -3,7 +3,7 @@
   "name": "Wishlist Tools (Amazon.com.tr)",
   "short_name": "Wishlist Tools",
   "version": "0.2.0",
-  "version_name": "0.2.0-dev.5",
+  "version_name": "0.2.0-dev.6",
   "description": "Amazon.com.tr istek listelerinde toplu taşıma, JSON yedek, günlük ve geri alma. Silme yok, her şey yerelde.",
   "permissions": [
     "storage",
@@ -13,6 +13,10 @@
     "default_title": "Wishlist Tools",
     "default_popup": "popup/popup.html"
   },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": [
@@ -21,6 +25,7 @@
       "js": [
         "selectors.js",
         "lib/util.js",
+        "lib/prefs.js",
         "lib/storage.js",
         "lib/backup.js",
         "content/mover.js",
@@ -46,6 +51,7 @@
       "js": [
         "selectors.js",
         "lib/util.js",
+        "lib/prefs.js",
         "content/prices.js",
         "content/listmeta.js"
       ],

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Wishlist Tools · Ayarlar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="opt">
+    <header>
+      <h1>Wishlist Tools · Ayarlar</h1>
+      <p class="muted" id="ver"></p>
+    </header>
+
+    <section class="card">
+      <h2>🎨 Görünüm</h2>
+      <label class="row"><input type="checkbox" data-pref="priceBadges"><span><b>Fiyat rozetleri</b><small>Üründe ⬇/⬆ rozeti, üzerine gelince fiyat paneli. Kapalıyken fiyat geçmişi yine kaydedilir.</small></span></label>
+      <label class="row"><span class="grow"><b>Fiyat panelinde varsayılan geçmiş</b><small>Panelden de değiştirilebilir.</small></span>
+        <select id="priceDays"><option value="7">7 gün</option><option value="12">12 gün</option><option value="30">30 gün</option><option value="90">90 gün</option><option value="0">Tümü</option></select></label>
+      <label class="row"><input type="checkbox" data-pref="dropCounter"><span><b>İndirim sayacı</b><small>Tüm listelerim kartlarında “⬇ N üründe indirim”.</small></span></label>
+      <label class="row"><input type="checkbox" data-pref="tagsOn"><span><b>Liste etiketleri</b><small>Emoji/renk etiketlerini göster. Kapatınca etiketler silinmez, yalnız gizlenir.</small></span></label>
+      <label class="row"><input type="checkbox" data-pref="moveAnim"><span><b>Taşıma animasyonu</b><small>Taşınan satır kayarak kaybolur. Kapalıyken satır Amazon'un “taşındı” kutusuyla sayfada kalır.</small></span></label>
+    </section>
+
+    <section class="card">
+      <h2>🔄 Güncel kalma</h2>
+      <label class="row"><input type="checkbox" data-pref="bgRefresh"><span><b>Arka planda yenile</b><small>Amazon.com.tr'nin başka sayfalarını açınca eskimiş listeleri sessizce okur (yalnız GET, ödeme/sepet/giriş sayfalarında çalışmaz).</small></span></label>
+      <label class="row"><span class="grow"><b>Liste özetleri ne zaman eskisin</b><small>Bu süreden eski özetler yenilenir. Açık liste her ziyarette yenilenir.</small></span>
+        <select id="refreshMin"><option value="15">15 dk</option><option value="30">30 dk</option><option value="60">1 saat</option><option value="180">3 saat</option><option value="720">12 saat</option></select></label>
+    </section>
+
+    <section class="card">
+      <h2>💾 Eklenti verisi</h2>
+      <p class="muted">Fiyat geçmişi, taşıma günlüğü, liste etiketleri, liste özetleri ve ayarlar yalnız bu tarayıcıda durur. Eklentiyi kaldırınca Chrome bunları siler; önce dışa aktar.</p>
+      <div id="stats" class="stats"></div>
+      <div class="btns">
+        <button id="export" class="btn primary">⬇ Dışa aktar (JSON)</button>
+        <button id="importBtn" class="btn">⬆ İçe aktar…</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <p class="muted">İçe aktarma <b>birleştirir</b>, hiçbir şeyi silmez: fiyat geçmişleri gün gün birleşir, günlük kayıtları eklenir, buradaki etiket ve ayarlar korunur, yalnız eksikler doldurulur.</p>
+      <div id="importResult" class="result" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>🛠 Gelişmiş</h2>
+      <label class="row"><input type="checkbox" id="debug"><span><b>Debug modu</b><small>Console'a ayrıntılı [WLT] logları.</small></span></label>
+    </section>
+    <p class="muted center">Silme yok, her şey yerelde. Dış sunucuya hiçbir şey gönderilmez. <span id="saved" class="saved" hidden>✓ Kaydedildi</span></p>
+  </main>
+  <script src="../lib/util.js"></script>
+  <script src="../lib/prefs.js"></script>
+  <script src="../lib/storage.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

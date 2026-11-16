@@ -214,7 +214,7 @@
 
   // Taşınan satır kısa bir kaymayla kaybolur (yükseklik de kapanır). Hareket azaltma açıksa yalnız solar.
   function slideOut(li) {
-    if (li.dataset.wltGone) return;
+    if (li.dataset.wltGone || !(!WLT.prefs || WLT.prefs.get('moveAnim'))) return;
     li.dataset.wltGone = '1';
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const hgt = li.offsetHeight;

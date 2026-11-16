@@ -45,6 +45,9 @@ Liste özetleri ve açık liste okunurken her ürünün fiyatı günde bir kez b
 ### Liste etiketi (isteğe bağlı)
 Sol menüde listenin önizlemesini aç (▸) → **🏷 Etiket**, ya da Tüm listelerim kartının ••• menüsü → **Etiket**. Emoji ve/veya renk seç; sol menüde, hedef seçicide ve kartlarda görünür. Etiketsiz listeler değişmez.
 
+### Ayarlar ve eklenti verisi
+Popup → **⚙️ Ayarlar ve veri**. Özellikleri tek tek açıp kapatabilir (fiyat rozetleri, indirim sayacı, etiketler, taşıma animasyonu, arka plan yenileme, yenileme aralığı) ve eklentinin yerel verisini **dışa aktarabilirsin**. Eklentiyi kaldırınca Chrome bu veriyi siler; yeniden kurduktan sonra aynı sayfadan **İçe aktar** ile geri yükle (birleştirir, hiçbir şey silmez).
+
 ### JSON yedek
 Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:
 ```json
@@ -76,6 +79,7 @@ Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün l
 | `content/prices.js`, `content/listmeta.js`, `content/allgrid.js`, `content/tags.js` | Fiyat geçmişi, liste özetleri, Tüm listelerim, liste etiketleri |
 | `content.js`, `content.css` | Sayfa arayüzü |
 | `popup/` | Popup (İşlemler, Günlük) |
+| `options/`, `lib/prefs.js` | Ayarlar sayfası, veri dışa/içe aktarma, özellik anahtarları |
 | `docs/` | Amazon DOM notları ve modül sözleşmesi |
 
 ## Amazon arayüzü değişirse

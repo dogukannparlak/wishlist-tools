@@ -110,7 +110,6 @@
     $('wlt-undo').disabled = !pingInfo;
 
     const s = await WLT.store.getSettings();
-    $('wlt-opt-debug').checked = !!s.debug;
     renderSummary(s);
   }
 
@@ -281,7 +280,7 @@
     for (const b of document.querySelectorAll('.wlt-tab')) b.addEventListener('click', () => showTab(b.dataset.tab));
     $('wlt-backup').addEventListener('click', onBackup);
     $('wlt-undo').addEventListener('click', onUndoLast);
-    $('wlt-opt-debug').addEventListener('change', (e) => WLT.store.setSettings({ debug: e.target.checked }));
+    $('wlt-open-options').addEventListener('click', () => chrome.runtime.openOptionsPage());
     for (const id of ['wlt-f-date', 'wlt-f-status']) $(id).addEventListener('change', renderLog);
     $('wlt-f-search').addEventListener('input', renderLog);
     $('wlt-export').addEventListener('click', () => WLT.store.exportLog());

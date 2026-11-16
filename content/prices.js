@@ -95,6 +95,7 @@
 
   // Küçük rozet: ⬇ %18 · en düşük 219,00 TL. Üzerine gelince ayrıntı paneli (tüm zamanlar + seçilebilir gün).
   function badge(asin, currentValue, { withSpark } = {}) {
+    if (!(!WLT.prefs || WLT.prefs.get('priceBadges'))) return null;
     const s = stats(asin, currentValue);
     if (!s || s.points.length < 1) return null;
     const el = document.createElement('span');
@@ -211,6 +212,7 @@
     document.addEventListener('mouseout', (e) => { const b = badgeOf(e.target); if (b && !b.contains(e.relatedTarget) && !(pop && pop.contains(e.relatedTarget))) schedHide(); });
     document.addEventListener('focusin', (e) => { const b = badgeOf(e.target); if (b) showPop(b); else if (pop && !pop.contains(e.target)) hidePop(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pop && !pop.hidden) hidePop(); });
+    document.addEventListener('wlt:prefs', () => { if (pop) hidePop(); decorateAll(); });
     window.addEventListener('scroll', () => { if (pop && !pop.hidden && !pop.matches(':hover')) hidePop(); }, { passive: true, capture: true });
   }
 

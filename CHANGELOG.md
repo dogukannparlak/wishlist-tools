@@ -5,7 +5,9 @@
 - Geliştirme sırasında tarayıcıda hangi kodun yüklü olduğunu görmek için yalnız `version_name` değişir: `0.2.0-dev.1`, `0.2.0-dev.2` … (Chrome kartında bu görünür). Sürüm çıkınca `version_name` yeniden `version` ile aynı olur.
 - Git geçmişi yeniden yazılmaz; sürümler `vX.Y.Z` etiketleriyle işaretlenir.
 
-## Yayınlanmadı (0.2.0-dev.5)
+## Yayınlanmadı (0.2.0-dev.6)
+- **Ayarlar sayfası** (popup → "⚙️ Ayarlar ve veri" ya da `chrome://extensions` → Ayrıntılar → Uzantı seçenekleri): fiyat rozetleri, varsayılan fiyat geçmişi günü, indirim sayacı, liste etiketleri, taşıma animasyonu, arka plan yenileme, özetlerin eskime süresi (15 dk – 12 saat), debug. Debug popup'tan buraya taşındı.
+- **Eklenti verisini dışa / içe aktar:** fiyat geçmişi, günlük, etiketler, liste özetleri ve ayarlar tek JSON'da. İçe aktarma yalnız birleştirir (aynı gün yerel fiyat kazanır, yerel etiket/ayar korunur, günlük tekrarsız eklenir); yarım iş ve sekme kilidi taşınmaz. Liste yedeği (wishlist-backup) yüklenirse açıklamayla reddedilir.
 - **Fiyat ayrıntı paneli:** rozetin üzerine gelince (ya da Tab ile odaklanınca) tüm zamanların en düşük / ortalama / en yüksek fiyatı, seçilebilir geçmiş (7 / 12 / 30 / 90 gün / Tümü; seçim hatırlanır), bugünkü fiyat ve grafik. "Tüm zamanlar" = kayıtlı geçmiş (ürün başına en fazla 180 gün).
 - **★ şimdi en düşükte** vurgusu: fiyat kayıtlı en düşükteyse rozet yeşil dolgulu olur.
 - **Tüm listelerim:** kart kapağında `⬇ N üründe indirim` sayacı, üst özette toplamı.

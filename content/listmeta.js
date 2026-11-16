@@ -122,7 +122,8 @@
     };
   }
 
-  const isStale = (id) => !cache[id] || (!cache[id].error && cache[id].v !== CACHE_V) || Date.now() - (cache[id].fetchedAt || 0) > TTL_MS;
+  const ttl = () => { const m = WLT.prefs && WLT.prefs.get('refreshMin'); return Number.isFinite(m) && m > 0 ? m * 60 * 1000 : TTL_MS; };
+  const isStale = (id) => !cache[id] || (!cache[id].error && cache[id].v !== CACHE_V) || Date.now() - (cache[id].fetchedAt || 0) > ttl();
 
   function enqueue(id, priority) {
     const i = queue.indexOf(id);
@@ -362,6 +363,7 @@
 
   async function initBackground() {
     if (BG_SKIP.test(location.pathname)) return;
+    if (WLT.prefs) { await WLT.prefs.whenReady(); if (!WLT.prefs.get('bgRefresh')) return; }
     await whenIdle();
     await load();
     let index = [];
@@ -383,6 +385,7 @@
 
   async function init() {
     if (BG) return initBackground();
+    if (WLT.prefs) await WLT.prefs.whenReady();
     await load();
     for (const ms of [0, 1500, 4000]) {
       setTimeout(() => {

@@ -34,6 +34,7 @@
 
   // Küçük işaret: renkli nokta + emoji. Etiket yoksa null.
   function chip(id) {
+    if (!(!WLT.prefs || WLT.prefs.get('tagsOn'))) return null;
     const t = get(id);
     if (!t) return null;
     const s = document.createElement('span');
@@ -123,6 +124,7 @@
 
   document.addEventListener('click', (ev) => { if (editor && !(ev.target instanceof Element && ev.target.closest('.wlt-tag-ed, .wlt-tag-open'))) closeEditor(); });
 
-  WLT.tags = { get, set, chip, edit, load };
+  document.addEventListener('wlt:prefs', emit);
+  WLT.tags = { get, set, chip, edit, load, visible: () => (!WLT.prefs || WLT.prefs.get('tagsOn')) };
   load();
 })();
