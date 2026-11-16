@@ -111,7 +111,7 @@
         })
       );
     }
-    // Önizleme sonrası: aynı ürünler ve hedefle gerçek taşıma akışına (onay modalı + yedek kapısı) geç.
+    // Önizleme sonrası: aynı ürünler ve hedefle doğrudan gerçek taşıma.
     if (s.dryRun && s.type !== 'undo' && ok.length && here && s.target && !busy()) {
       actions.append(
         h('button', {
@@ -129,7 +129,7 @@
       actions.append(
         h('button', {
           type: 'button', class: 'wlt-btn', text: '↩ Geri al',
-          title: 'Bu taşımayı geri alır (önce onay sorarım)',
+          title: 'Bu taşımayı geri alır',
           onclick: () => {
             if (busy()) return;
             Promise.resolve(WLT.undo.start(s.batchId, { dryRun: false }))
@@ -811,26 +811,6 @@
     }
   }
 
-  async function backupGate() {
-    const s = await WLT.store.getSettings();
-    if (s.lastBackupAt) return true;
-    const c = await confirmModal({
-      title: 'Önce yedek alalım mı?',
-      body: 'Henüz hiç yedek almamışsın. Taşımadan önce tüm listelerinin bir kopyasını indirmek iyi fikir; bir şey ters giderse elinde olur.',
-      buttons: [
-        { id: 'backup', label: 'Yedekle ve devam et', primary: true },
-        { id: 'skip', label: 'Bu sefer yedeksiz devam et' },
-        { id: 'cancel', label: 'Vazgeç' },
-      ],
-    });
-    if (c === 'backup') {
-      if (await runBackup()) return true;
-      // Yedek eksik/başarısız: kapıyı tekrar göster, sessizce geçme.
-      return backupGate();
-    }
-    return c === 'skip';
-  }
-
   // ======================= taşıma akışı ======================================
   async function startJob(job) {
     let summary = null;
@@ -866,7 +846,8 @@
     return { items, src, dst: { id: dst.id, name: dst.name } };
   }
 
-  // Ortak akış: dry=true → Önizle (onaysız, hiçbir şey taşınmaz); dry=false → onay modalı + yedek kapısı + gerçek taşıma.
+  // Ortak akış: dry=true → Önizle (hiçbir şey taşınmaz); dry=false → doğrudan gerçek taşıma.
+  // Onay sorulmaz (Doğukan, 2026-11-16): sonuç panelindeki "↩ Geri al" yeterli güvence.
   async function moveFlow(g, dry) {
     if (busy()) return;
     const { items, src, dst } = g;
@@ -874,19 +855,6 @@
       toast('Yarım kalan bir iş var. Önce onu bitir ya da vazgeç.');
       refreshBanner();
       return;
-    }
-    if (!dry) {
-      const preview = items.slice(0, 5).map((i) => '• ' + (i.title || i.asin || i.itemId)).join('\n') +
-        (items.length > 5 ? `\n…ve ${items.length - 5} ürün daha` : '');
-      const body = `${items.length} ürün, “${src.name}” listesinden “${dst.name}” listesine taşınacak.\n\n${preview}\n\n` +
-        'Ürünler tek tek, aralarda kısa beklemeyle taşınır. Sayfayı kapatırsan kaldığın yerden devam edebilirsin.';
-      const c = await confirmModal({
-        title: 'Hadi taşıyalım mı?',
-        body,
-        buttons: [{ id: 'go', label: 'Hadi taşıyalım', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
-      });
-      if (c !== 'go') return;
-      if (!(await backupGate())) return;
     }
     await startJob({
       batchId: U.uuid(), type: 'move', undoOf: null, dryRun: !!dry,
@@ -914,12 +882,6 @@
       await refreshBanner();
       return;
     }
-    const c = await confirmModal({
-      title: 'Hatalıları tekrar deneyelim mi?',
-      body: `${items.length} ürün, “${summary.source.name}” listesinden “${summary.target.name}” listesine yeniden taşınmaya çalışılacak (gerçek taşıma).`,
-      buttons: [{ id: 'go', label: 'Tekrar dene', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
-    });
-    if (c !== 'go') return;
     await startJob({
       batchId: U.uuid(), type: summary.type || 'move', undoOf: summary.undoOf || null, dryRun: false,
       source: summary.source, target: summary.target, createdAt: U.nowIso(), items,
@@ -942,14 +904,8 @@
     const total = job.items.length;
     const doneN = total - pending;
     const btn = (label, fn, primary) => h('button', { type: 'button', class: 'wlt-btn' + (primary ? ' wlt-btn-primary' : ''), text: label, onclick: fn });
-    const discard = async () => {
-      const c = await confirmModal({
-        title: 'Yarım işten vazgeçelim mi?',
-        body: 'Kalan ürünler taşınmayacak. Daha önce taşınanlar günlükte durur, hiçbir şey silinmez.',
-        buttons: [{ id: 'yes', label: 'Evet, vazgeç', primary: true }, { id: 'no', label: 'Hayır' }],
-      });
-      if (c === 'yes') { await WLT.store.clearJob(); clearBanner(); }
-    };
+    // Vazgeç: kalanlar taşınmaz; taşınanlar günlükte kalır, hiçbir şey silinmez → onay gerekmez.
+    const discard = async () => { await WLT.store.clearJob(); clearBanner(); toast('Yarım iş bırakıldı. Taşınanlar günlükte duruyor.'); };
     const actions = [];
     let text;
     if (WLT.mover.currentPageMatches(job)) {
@@ -971,13 +927,6 @@
     const fresh = await WLT.store.getJob();
     if (!fresh || fresh.batchId !== job.batchId) { toast('Bu iş artık yok ya da değişmiş.'); await refreshBanner(); return; }
     job = fresh;
-    const n = job.items.filter((i) => i.status === 'pending' || (retryOnly && i.status === 'error')).length;
-    const c = await confirmModal({
-      title: 'Kaldığımız yerden devam edelim mi?',
-      body: `${n} ürün, “${job.source.name}” listesinden “${job.target.name}” listesine taşınacak (gerçek taşıma, kuru çalıştırma değil).`,
-      buttons: [{ id: 'go', label: 'Devam et', primary: true }, { id: 'cancel', label: 'Vazgeç' }],
-    });
-    if (c !== 'go') return;
     clearBanner();
     if (retryOnly) job.items.forEach((i) => { if (i.status === 'error') { i.status = 'pending'; i.error = null; } });
     job.autoStart = false;

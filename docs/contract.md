@@ -98,7 +98,7 @@ Backup = {
 
 ## content/undo.js → `WLT.undo`
 - `buildUndoJob(batch)` → Job: `type:'undo'`, `undoOf: batch.batchId`, `source = batch.target`, `target = batch.source`, items = batch'teki `status==='success'` kayıtlar (itemId null olabilir; ASIN ile bulunur).
-- `start(batchId, { dryRun })`: batch'i storage'dan alır, özet modalı gösterir ("X ürün 'B' listesinden 'A' listesine geri taşınacak"), onaylanırsa job'u `setJob` ile kaydeder; açık sayfa `job.source.id` değilse `location.href = '/hz/wishlist/ls/' + job.source.id` ile o listeye gider (content.js yüklenince job'u görüp otomatik devam eder, çünkü `job.autoStart = true`). Aynı sayfadaysa `WLT.mover.runJob`.
+- `start(batchId, { dryRun })`: batch'i storage'dan alır, onay sormadan job'u `setJob` ile kaydeder; açık sayfa `job.source.id` değilse `location.href = '/hz/wishlist/ls/' + job.source.id` ile o listeye gider (content.js yüklenince job'u görüp otomatik devam eder, çünkü `job.autoStart = true`). Aynı sayfadaysa `WLT.mover.runJob`.
 - Ürün hedef listede yoksa → `skipped` (log'a da `skipped` + açıklama). Diğerleri devam eder.
 
 ## content.js → arayüz
@@ -107,7 +107,7 @@ Backup = {
 - Onay kutuları, araç çubuğu (`Tümünü seç`, `Seçimi temizle`, `N seçili`, arama kutusu + "Eşleşenleri seç", hedef liste `<select>` (açık liste hariç), `Dry-run` anahtarı, `Seçilenleri taşı`, `Tüm listeleri yedekle`), ilerleme çubuğu, sonuç paneli (taşınan/taşınamayan/atlanan listesi).
 - MutationObserver: `#g-items`'a eklenen yeni `li[data-itemid]`'lere onay kutusu ekler.
 - Onay modalı: "X ürün, 'A' listesinden 'B' listesine taşınacak" (+ dry-run ise "Kuru çalıştırma: hiçbir şey taşınmayacak").
-- Yedek kapısı: gerçek taşımadan önce `lastBackupAt` yoksa modal: "Önce yedek alalım mı?" → [Yedekle ve devam et] [Bu sefer yedeksiz devam et] [Vazgeç]. Yedeksiz devam yalnız açık seçimle.
+- Onay yok (Doğukan, 2026-11-16): taşıma, geri alma, devam et, hatalıları tekrar dene ve yarım işten vazgeç doğrudan çalışır; güvence sonuç panelindeki "↩ Geri al". Yedek kapısı kaldırıldı.
 - Sayfa yüklenince `wlt_job` varsa: `currentPageMatches` ve `autoStart` → otomatik devam; eşleşiyorsa ama autoStart yoksa bant: "Yarım kalan iş var (X/Y). [Devam et] [Hatalıları tekrar dene] [Vazgeç]"; eşleşmiyorsa bant: "Yarım kalan iş '<ad>' listesinde. [Oraya git] [Vazgeç]".
 - Popup mesajları (`chrome.runtime.onMessage`):
   - `{type:'WLT_PING'}` → `{ok:true, listId, listName, lists, busy}`

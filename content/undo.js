@@ -6,7 +6,6 @@
 
   const ORIGIN = 'https://www.amazon.com.tr';
   const MAX_PAGES = 200;
-  const PREVIEW_LIMIT = 20;
 
   const ui = () => WLT.ui || {};
   const toast = (m) => { if (ui().toast) ui().toast(m); else dbg('toast yok:', m); };
@@ -54,32 +53,6 @@
       createdAt: WLT.util.nowIso(),
       items,
     };
-  }
-
-  // ---- Özet modalı ------------------------------------------------------------
-  function summaryBody(job, dryRun) {
-    const root = document.createElement('div');
-    const p1 = document.createElement('p');
-    p1.textContent = `${job.items.length} ürün “${job.source.name}” listesinden “${job.target.name}” listesine geri taşınacak.`;
-    root.append(p1);
-    const ul = document.createElement('ul');
-    for (const it of job.items.slice(0, PREVIEW_LIMIT)) {
-      const li = document.createElement('li');
-      li.textContent = it.title || it.asin || '(adsız ürün)';
-      ul.append(li);
-    }
-    root.append(ul);
-    if (job.items.length > PREVIEW_LIMIT) {
-      const more = document.createElement('p');
-      more.textContent = `…ve ${job.items.length - PREVIEW_LIMIT} tane daha`;
-      root.append(more);
-    }
-    const note = document.createElement('p');
-    note.textContent = dryRun
-      ? 'Kuru çalıştırma: hiçbir şey taşınmayacak, sadece ne olacağını göstereceğim.'
-      : 'Ürünler tek tek, aralarda kısa beklemeyle taşınır. Listede artık olmayan ürünler atlanır.';
-    root.append(note);
-    return root;
   }
 
   // ---- Başka sayfadayken dry-run: hedef listeyi yalnız oku (aynı origin GET) ----
@@ -168,16 +141,6 @@
       return null;
     }
     if (WLT.mover && WLT.mover.isRunning()) { toast('Şu an başka bir iş sürüyor, bitince tekrar dene.'); return null; }
-
-    const choice = await ui().confirm({
-      title: dryRun ? 'Geri almayı kuru çalıştıralım mı?' : 'Geri alalım mı?',
-      body: summaryBody(job, dryRun),
-      buttons: [
-        { id: 'go', label: dryRun ? 'Kuru çalıştır' : 'Geri al', primary: true },
-        { id: 'cancel', label: 'Vazgeç' },
-      ],
-    });
-    if (choice !== 'go') return null;
 
     const samePage = WLT.dom.currentListId() === job.source.id;
 

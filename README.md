@@ -22,8 +22,8 @@ Kodu güncelledikten sonra `chrome://extensions`'ta eklentinin ↻ (yeniden yük
 1. Kaynak listeyi aç. Üstteki araç çubuğunda: **Tümünü seç**, **Seçimi temizle**, seçili sayısı, arama kutusu (ör. "Oral-B" yaz → **Eşleşenleri seç**).
 2. **Hedef liste**yi seç (Listelerim menüsünden otomatik okunur).
 3. İstersen **Dry-run** anahtarını aç: hiçbir şey taşınmaz, sadece ne olacağı gösterilir.
-4. **Seçilenleri taşı** → özet: "X ürün 'A' listesinden 'B' listesine taşınacak" → onayla.
-5. Hiç yedek alınmadıysa önce "Önce yedek alalım mı?" sorusu gelir. Yedeksiz devam etmek için bunu açıkça seçmen gerekir.
+4. **Taşı →** onay sormadan hemen başlar. Yanlışsa sonuç panelindeki **↩ Geri al** ile geri döner.
+5. Yedek kendiliğinden alınmaz; istersen önce **Tüm listeleri yedekle**.
 6. İlerleme çubuğu ve sonunda taşınan / taşınamayan / atlanan ürünler listesi görünür.
 
 Bir şey yarıda kalırsa (hata, sayfa yenileme) iş hafızada durur. Sayfa açılınca "Yarım kalan iş var" bandı çıkar: **Devam et**, **Hatalıları tekrar dene** ya da **Vazgeç**.
