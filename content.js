@@ -266,16 +266,6 @@
     const showSel = editMode && selected.size > 0 && !b;
     selbar.hidden = !showSel;
     document.body.classList.toggle('wlt-has-selbar', showSel);
-    if (showSel) centerSelbar();
-  }
-
-  // Alt çubuk, sol "Listelerim" menüsüne göre değil sağdaki ürün paneline (#g-items) göre ortalanır.
-  function centerSelbar() {
-    if (!selbar) return;
-    const ul = document.querySelector(SEL.itemsContainer);
-    const r = ul && ul.getBoundingClientRect();
-    if (r && r.width > 0) selbar.style.setProperty('--wlt-selbar-cx', `${Math.round(r.left + r.width / 2)}px`);
-    else selbar.style.removeProperty('--wlt-selbar-cx');
   }
 
   // ======================= hedef durumu + "son hedefler" =====================
@@ -446,11 +436,19 @@
     const left = Math.max(8, Math.min(r.left, vw - width - 8));
     const below = vh - r.bottom - 12, above = r.top - 12;
     const up = below < 220 && above > below;
+    // transform'lu bir ata (ör. alt çubuk translateX(-50%)) fixed konumun referansını değiştirir:
+    // koordinatları o atanın kutusuna göre çevir, yoksa liste sağa kayar.
+    let cb = null;
+    for (let el = c.list.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' || /transform|filter/.test(cs.willChange)) { cb = el.getBoundingClientRect(); break; }
+    }
+    const ox = cb ? cb.left : 0, oy = cb ? cb.top : 0, ob = cb ? cb.bottom : vh;
     const s = c.list.style;
-    s.left = left + 'px';
+    s.left = left - ox + 'px';
     s.width = width + 'px';
     s.maxHeight = Math.max(120, Math.min(320, up ? above : below)) + 'px';
-    if (up) { s.top = 'auto'; s.bottom = vh - r.top + 4 + 'px'; } else { s.bottom = 'auto'; s.top = r.bottom + 4 + 'px'; }
+    if (up) { s.top = 'auto'; s.bottom = ob - r.top + 4 + 'px'; } else { s.bottom = 'auto'; s.top = r.bottom + 4 - oy + 'px'; }
   }
 
   const comboReposition = () => combos.forEach(comboPosition);
@@ -545,7 +543,6 @@
       h('div', { class: 'wlt-field' }, h('span', { text: 'Hedef' }), combo2.root),
       refs.preview2, refs.move2, refs.clear2);
     document.body.append(selbar);
-    window.addEventListener('resize', centerSelbar);
     return bar;
   }
 
