@@ -266,6 +266,16 @@
     const showSel = editMode && selected.size > 0 && !b;
     selbar.hidden = !showSel;
     document.body.classList.toggle('wlt-has-selbar', showSel);
+    if (showSel) centerSelbar();
+  }
+
+  // Alt çubuk, sol "Listelerim" menüsüne göre değil sağdaki ürün paneline (#g-items) göre ortalanır.
+  function centerSelbar() {
+    if (!selbar) return;
+    const ul = document.querySelector(SEL.itemsContainer);
+    const r = ul && ul.getBoundingClientRect();
+    if (r && r.width > 0) selbar.style.setProperty('--wlt-selbar-cx', `${Math.round(r.left + r.width / 2)}px`);
+    else selbar.style.removeProperty('--wlt-selbar-cx');
   }
 
   // ======================= hedef durumu + "son hedefler" =====================
@@ -535,6 +545,7 @@
       h('div', { class: 'wlt-field' }, h('span', { text: 'Hedef' }), combo2.root),
       refs.preview2, refs.move2, refs.clear2);
     document.body.append(selbar);
+    window.addEventListener('resize', centerSelbar);
     return bar;
   }
 
