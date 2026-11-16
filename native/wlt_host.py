@@ -10,6 +10,7 @@ Mesajlar (JSON):
   {"cmd": "save", "data": {...}, "meta": {...}}     -> {"ok", "path", "bytes"}
   {"cmd": "list"}                                   -> {"ok", "files": [{name, bytes, mtime}]}
   {"cmd": "load", "name": "...", "offset": 0}       -> {"ok", "chunk", "next", "total"}
+  {"cmd": "append", "lines": ["..."]}               -> {"ok", "written"}  (yedek/log.txt'ye ekler)
 Chrome'a giden tek mesaj en fazla 1 MB olabilir: "load" parça parça döner.
 """
 import datetime
@@ -26,6 +27,8 @@ DIR = os.environ.get("WLT_YEDEK_DIR") or os.path.join(ROOT, "yedek")
 DAILY = os.path.join(DIR, "gunluk")
 LATEST = "veri-son.json"
 KEEP_DAILY = 30
+TEXT_LOG = "log.txt"           # okunabilir olay günlüğü (yalnız eklenir)
+TEXT_LOG_MAX = 5 * 1024 * 1024 # bunu aşınca log-YYYY-MM-DD-HHMMSS.txt adıyla kenara alınır
 CHUNK = 200_000  # karakter; en kötü durumda (4 bayt/karakter) 800 KB, Chrome sınırı 1 MB
 NAME_RE = re.compile(r"^(veri-son\.json|gunluk/veri-\d{4}-\d{2}-\d{2}\.json)$")
 
@@ -100,6 +103,22 @@ def shrinks(new_data):
     return None
 
 
+def append_text(lines):
+    os.makedirs(DIR, exist_ok=True)
+    p = os.path.join(DIR, TEXT_LOG)
+    if os.path.isfile(p) and os.path.getsize(p) > TEXT_LOG_MAX:
+        os.replace(p, os.path.join(DIR, "log-%s.txt" % datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")))
+    clean = [str(l).replace("\r", " ").replace("\n", " ") for l in lines if str(l).strip()]
+    if clean:
+        with open(p, "a", encoding="utf-8") as f:
+            f.write("\n".join(clean) + "\n")
+    return len(clean)
+
+
+def now_str():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
 def handle(msg):
     cmd = msg.get("cmd")
     if cmd == "ping":
@@ -127,7 +146,15 @@ def handle(msg):
         day = datetime.date.today().isoformat()
         atomic_write(os.path.join(DAILY, "veri-%s.json" % day), text)
         prune()
-        return {"ok": True, "path": os.path.join(DIR, LATEST), "bytes": len(text.encode("utf-8"))}
+        size = len(text.encode("utf-8"))
+        why = (msg.get("meta") or {}).get("reason") or ""
+        append_text(["%s  YEDEK      veri-son.json + gunluk/veri-%s.json yazıldı (%d KB)%s" % (now_str(), day, max(1, size // 1024), (" · " + why) if why else "")])
+        return {"ok": True, "path": os.path.join(DIR, LATEST), "bytes": size}
+    if cmd == "append":
+        lines = msg.get("lines")
+        if not isinstance(lines, list):
+            return {"ok": False, "error": "lines yok"}
+        return {"ok": True, "written": append_text(lines[:5000])}
     if cmd == "load":
         name = str(msg.get("name") or LATEST)
         if not NAME_RE.match(name):

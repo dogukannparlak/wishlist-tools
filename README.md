@@ -56,6 +56,12 @@ Bir kez kur: Ayarlar sayfasındaki **📁 Yerel yedek** bölümü kurulum komutu
 ```
 Sonra veri değiştikçe `yedek/veri-son.json` ve `yedek/gunluk/veri-YYYY-MM-DD.json` (son 30 gün) kendiliğinden yazılır. Eklentiyi kaldırıp aynı klasörden yeniden yüklersen kimlik aynı kalır; ayarlar sayfası "Sıfırdan kurulum algılandı" der, **En son yedeği geri yükle**'ye bas. Chrome eklentinin kendi klasörüne yazamadığı için yazma işini `native/wlt_host.py` yapar (yalnız yedek klasörüne yazar, ağ yok). macOS, Chrome'un başlattığı süreçlerin `~/Documents`'a erişimini engellediği için (belirtisi: "Native host has exited") yazıcının kopyası ve veri `~/Library/Application Support/wishlist-tools/` altında durur; repo kökündeki `yedek` oraya giden bir bağlantıdır. Yazıcı hataları: `~/Library/Logs/wishlist-tools-host.log`. `native/wlt_host.py` değişirse `install.sh`'yi yeniden çalıştır. Kaldırmak: `./native/install.sh --kaldir`.
 
+Olaylar ayrıca `yedek/log.txt`'de okunabilir biçimde tutulur (taşıma, geri alma, fiyat değişimi, liste ürün sayısı, etiket, ayar, yedek). Örnek:
+```
+2026-11-16 06:00:00  TAŞIMA     ✓ “Oral-B diş fırçası” (B0…) Beğendiklerim → Apple
+2026-11-16 06:17:26  FİYAT      ⬇ %9 “Oral-B” (B0…) 219,00 TL → 199,90 TL · Apple
+```
+
 ### JSON yedek
 Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:
 ```json
