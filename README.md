@@ -54,7 +54,7 @@ Bir kez kur: Ayarlar sayfasındaki **📁 Yerel yedek** bölümü kurulum komutu
 ```bash
 ./native/install.sh <eklenti-kimliği>
 ```
-Sonra veri değiştikçe `yedek/veri-son.json` ve `yedek/gunluk/veri-YYYY-MM-DD.json` (son 30 gün) kendiliğinden yazılır. Eklentiyi kaldırıp aynı klasörden yeniden yüklersen kimlik aynı kalır; ayarlar sayfası "Sıfırdan kurulum algılandı" der, **En son yedeği geri yükle**'ye bas. Chrome eklentinin kendi klasörüne yazamadığı için yazma işini `native/wlt_host.py` yapar (yalnız `yedek/` içine yazar, ağ yok). Kaldırmak: `./native/install.sh --kaldir`.
+Sonra veri değiştikçe `yedek/veri-son.json` ve `yedek/gunluk/veri-YYYY-MM-DD.json` (son 30 gün) kendiliğinden yazılır. Eklentiyi kaldırıp aynı klasörden yeniden yüklersen kimlik aynı kalır; ayarlar sayfası "Sıfırdan kurulum algılandı" der, **En son yedeği geri yükle**'ye bas. Chrome eklentinin kendi klasörüne yazamadığı için yazma işini `native/wlt_host.py` yapar (yalnız yedek klasörüne yazar, ağ yok). macOS, Chrome'un başlattığı süreçlerin `~/Documents`'a erişimini engellediği için (belirtisi: "Native host has exited") yazıcının kopyası ve veri `~/Library/Application Support/wishlist-tools/` altında durur; repo kökündeki `yedek` oraya giden bir bağlantıdır. Yazıcı hataları: `~/Library/Logs/wishlist-tools-host.log`. `native/wlt_host.py` değişirse `install.sh`'yi yeniden çalıştır. Kaldırmak: `./native/install.sh --kaldir`.
 
 ### JSON yedek
 Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:

@@ -2,8 +2,9 @@
 # Wishlist Tools yerel yedek yazıcısını Chrome'a (varsa Brave/Chromium/Arc'a da) tanıtır.
 # Kullanım: ./native/install.sh <eklenti-kimliği>
 # Kimlik: chrome://extensions → Wishlist Tools kartındaki "Kimlik" (ayarlar sayfası da gösterir).
-# Ne yapar: native/.launcher.sh (git dışı) ve tarayıcının NativeMessagingHosts klasörüne
-# com.wishlisttools.backup.json yazar. Başka hiçbir şeye dokunmaz. Kaldırmak: ./native/install.sh --kaldir
+# Ne yapar: yazıcıyı ~/Library/Application Support/wishlist-tools/ altına kopyalar, repo kökünde
+# oraya giden `yedek` bağlantısını kurar ve tarayıcının NativeMessagingHosts klasörüne
+# com.wishlisttools.backup.json yazar. Güncellemeden sonra yeniden çalıştır (yazıcı kopyası tazelenir). Kaldırmak: ./native/install.sh --kaldir
 set -euo pipefail
 
 NAME="com.wishlisttools.backup"
@@ -19,6 +20,7 @@ DIRS=(
 
 if [[ "${1:-}" == "--kaldir" ]]; then
   for d in "${DIRS[@]}"; do [[ -f "$d/$NAME.json" ]] && rm "$d/$NAME.json" && echo "kaldırıldı: $d/$NAME.json"; done
+  echo "Veri dokunulmadı: $HOME/Library/Application Support/wishlist-tools/yedek"
   exit 0
 fi
 
@@ -31,9 +33,32 @@ fi
 PY="$(command -v python3 || true)"
 [[ -z "$PY" ]] && { echo "python3 bulunamadı" >&2; exit 1; }
 
-LAUNCHER="$HERE/.launcher.sh"
-printf '#!/bin/bash\nexec "%s" "%s" "$@"\n' "$PY" "$HERE/wlt_host.py" > "$LAUNCHER"
+# macOS, Chrome'un başlattığı süreçlerin ~/Documents'a erişimini engelleyebiliyor (TCC; belirtisi:
+# "Native host has exited"). Bu yüzden yazıcı ve veri Library altında durur; repo kökündeki
+# `yedek` bir bağlantıdır (git dışı), dosyaları yine eklenti klasöründen görürsün.
+APP="$HOME/Library/Application Support/wishlist-tools"
+DATA="$APP/yedek"
+LOG="$HOME/Library/Logs/wishlist-tools-host.log"
+REPO="$(dirname "$HERE")"
+mkdir -p "$DATA/gunluk"
+cp "$HERE/wlt_host.py" "$APP/wlt_host.py"
+LAUNCHER="$APP/launcher.sh"
+cat > "$LAUNCHER" <<EOF2
+#!/bin/bash
+export WLT_YEDEK_DIR="$DATA"
+echo "\$(date '+%F %T') başladı \$*" >> "$LOG"
+exec "$PY" "$APP/wlt_host.py" "\$@" 2>> "$LOG"
+EOF2
 chmod +x "$LAUNCHER"
+[[ -f "$HERE/.launcher.sh" ]] && rm "$HERE/.launcher.sh"   # eski sürümün ürettiği dosya
+
+# repo/yedek → Library'deki veri klasörü
+if [[ -L "$REPO/yedek" || ! -e "$REPO/yedek" ]]; then
+  ln -sfn "$DATA" "$REPO/yedek"
+elif [[ -d "$REPO/yedek" ]]; then
+  cp -Rn "$REPO/yedek/." "$DATA/" && mv "$REPO/yedek" "$REPO/yedek.eski-$(date +%s)" && ln -s "$DATA" "$REPO/yedek"
+  echo "eski yedek/ klasörü kopyalandı ve yedek.eski-* olarak bırakıldı"
+fi
 
 MANIFEST=$(cat <<EOF
 {
@@ -56,4 +81,5 @@ for d in "${DIRS[@]}"; do
   n=$((n+1))
 done
 [[ $n -eq 0 ]] && { echo "Chrome/Brave profili bulunamadı" >&2; exit 1; }
-echo "Tamam. Yedekler: $(dirname "$HERE")/yedek/  · Tarayıcıyı yeniden başlatmak gerekmez; ayarlar sayfasını yenile."
+echo "Tamam. Yedekler: $REPO/yedek → $DATA"
+echo "Hata olursa: $LOG · Tarayıcıyı yeniden başlatmak gerekmez; ayarlar sayfasını yenile."

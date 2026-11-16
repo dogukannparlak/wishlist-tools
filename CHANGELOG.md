@@ -6,6 +6,7 @@
 - Git geçmişi yeniden yazılmaz; sürümler `vX.Y.Z` etiketleriyle işaretlenir.
 
 ## Yayınlanmadı (0.2.0-dev.7)
+- Düzeltme: Chrome'dan başlatılan yazıcı ~/Documents korumasına takılıp kapanıyordu ("Native host has exited"). Yazıcı ve veri artık `~/Library/Application Support/wishlist-tools/` altında; repo kökündeki `yedek` oraya bağlantı. Yazıcı stderr'i `~/Library/Logs/wishlist-tools-host.log`'a yazılır.
 - **Yerel yedek (eklenti klasörü):** veri değişince `yedek/veri-son.json` ve son 30 günün günlük kopyası (`yedek/gunluk/`) kendiliğinden yazılır; klasör .gitignore'da. Chrome eklentinin kendi klasörüne yazmasına izin vermediği için yazma işini `native/wlt_host.py` (native messaging) yapar; kurulum bir kez: `./native/install.sh <eklenti-kimliği>`. Yeni izin: `nativeMessaging`; yeni arka plan betiği `background.js`.
 - Güvenceler: yeni veri yedektekinden belirgin az ise (ör. sıfırdan kurulum) üzerine yazılmaz; sıfırdan kurulumda otomatik yedek, geri yükleme ya da "Yeni başla" seçilene kadar duraklar. Geri yükleme birleştirir, silmez. Liste özetleri yedeğe girmez (büyük, kendiliğinden yeniden okunur).
 - **Ayarlar sayfası** (popup → "⚙️ Ayarlar ve veri" ya da `chrome://extensions` → Ayrıntılar → Uzantı seçenekleri): fiyat rozetleri, varsayılan fiyat geçmişi günü, indirim sayacı, liste etiketleri, taşıma animasyonu, arka plan yenileme, özetlerin eskime süresi (15 dk – 12 saat), debug. Debug popup'tan buraya taşındı.

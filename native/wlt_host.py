@@ -20,7 +20,9 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIR = os.path.join(ROOT, "yedek")
+# install.sh, macOS'un Belgeler korumasına (TCC) takılmamak için veriyi Library altında tutar ve
+# repo kökündeki `yedek` bağlantısını oraya yöneltir; yolu WLT_YEDEK_DIR ile verir.
+DIR = os.environ.get("WLT_YEDEK_DIR") or os.path.join(ROOT, "yedek")
 DAILY = os.path.join(DIR, "gunluk")
 LATEST = "veri-son.json"
 KEEP_DAILY = 30
