@@ -43,6 +43,27 @@
       <div id="importResult" class="result" hidden></div>
     </section>
 
+    <section class="card" id="lbCard">
+      <h2>📁 Yerel yedek (eklenti klasörü)</h2>
+      <div id="lbFresh" class="result warn" hidden>
+        <b>Sıfırdan kurulum algılandı.</b> Otomatik yedek, eski yedeğin üzerine boş veri yazmasın diye duraklatıldı.
+        <div class="btns"><button id="lbRestoreLatest" class="btn primary">↩ En son yedeği geri yükle</button><button id="lbStartFresh" class="btn">Yeni başla</button></div>
+      </div>
+      <label class="row"><input type="checkbox" data-pref="localBackup"><span><b>Otomatik yedekle</b><small>Günlük, etiket ve ayar değişince birkaç saniye içinde; yalnız fiyatlar değiştiyse en sık 15 dk'da bir. <code>yedek/veri-son.json</code> + son 30 günün günlük kopyası (<code>yedek/gunluk/</code>). Klasör .gitignore'da. Liste özetleri yedeğe girmez, kendiliğinden yeniden okunur.</small></span></label>
+      <div id="lbStatus" class="muted">Denetleniyor…</div>
+      <div id="lbSetup" hidden>
+        <p class="muted">Chrome bir eklentinin kendi klasörüne yazmasına izin vermiyor; yazma işini küçük bir yerel Python betiği yapar. Bir kez, eklenti klasöründe Terminal'de çalıştır:</p>
+        <div class="cmd"><code id="lbCmd"></code><button id="lbCopy" class="btn small">Kopyala</button></div>
+        <p class="muted">Sonra bu sayfayı yenile. Kaldırmak için: <code>./native/install.sh --kaldir</code></p>
+      </div>
+      <div class="btns" id="lbBtns" hidden>
+        <button id="lbNow" class="btn">💾 Şimdi yedekle</button>
+        <button id="lbForce" class="btn" hidden>Yine de üzerine yaz</button>
+      </div>
+      <div id="lbFiles" class="files"></div>
+      <div id="lbResult" class="result" hidden></div>
+    </section>
+
     <section class="card">
       <h2>🛠 Gelişmiş</h2>
       <label class="row"><input type="checkbox" id="debug"><span><b>Debug modu</b><small>Console'a ayrıntılı [WLT] logları.</small></span></label>
@@ -52,6 +73,7 @@
   <script src="../lib/util.js"></script>
   <script src="../lib/prefs.js"></script>
   <script src="../lib/storage.js"></script>
+  <script src="../lib/localbackup.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

@@ -34,3 +34,14 @@ h2 { font-size: 15px; margin: 0 0 10px; }
 .result.err { background: var(--err-bg); }
 .result ul { margin: 6px 0 0; padding-left: 18px; }
 .saved { color: var(--ok); font-weight: 600; margin-left: 6px; }
+.result.warn { background: #fdf3dc; }
+@media (prefers-color-scheme: dark) { .result.warn { background: #43360f; } }
+code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.cmd { display: flex; gap: 8px; align-items: center; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.cmd code { flex: 1; overflow-x: auto; white-space: nowrap; background: none; padding: 0; }
+.btn.small { padding: 3px 10px; font-size: 12px; }
+.files { margin-top: 8px; }
+.file { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.file .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.file .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.ok { color: var(--ok); } .bad { color: var(--err); }
