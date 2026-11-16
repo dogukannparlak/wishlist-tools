@@ -118,6 +118,7 @@ def handle(msg):
             "kind": "wishlist-tools-data",
             "schemaVersion": 1,
             "exportedAt": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+            "lists": (msg.get("meta") or {}).pop("lists", None) or [],
             "meta": msg.get("meta") or {},
             "data": data,
         }

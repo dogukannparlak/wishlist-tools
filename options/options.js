@@ -72,17 +72,19 @@
     const all = await area().get(null);
     const data = {};
     for (const [k, v] of Object.entries(all)) if (k.startsWith('wlt_') && !SKIP.has(k)) data[k] = v;
+    const { lists } = WLT.localBackup.annotate(data, all);   // liste adları (yalnız dosyada)
     const ver = chrome.runtime.getManifest();
     WLT.util.downloadJson(`wishlist-tools-veri-${WLT.util.fileStamp()}.json`, {
       kind: KIND, schemaVersion: 1, exportedAt: new Date().toISOString(),
       tool: { name: 'wishlist-tools', version: ver.version_name || ver.version },
-      summary: summarize(data), data,
+      summary: summarize(data), lists, data,
     });
   }
 
   // ---------------- içe aktar (birleştir) ----------------
   function mergePrice(local, inc) {
     if (!inc || !Array.isArray(inc.h)) return null;
+    inc = { t: inc.t, h: inc.h };                          // yedekteki `lists` açıklaması depoya girmez
     if (!local || !Array.isArray(local.h)) return { t: inc.t || '', h: inc.h.slice(-PRICE_MAX) };
     const byDay = new Map(inc.h.map((p) => [p[0], p[1]]));
     for (const p of local.h) byDay.set(p[0], p[1]);          // aynı gün: yerel kazanır
@@ -95,7 +97,7 @@
 
   // Birleştir: { lines } döner; dosya geçersizse Error fırlatır.
   async function mergeData(json) {
-    if (json && json.schemaVersion && Array.isArray(json.lists)) throw new Error('Bu bir liste yedeği (wishlist-backup). Liste içerikleri zaten Amazon\'da duruyor; buraya “Dışa aktar” ile alınan wishlist-tools-veri-….json dosyası yüklenir.');
+    if (json && json.kind !== KIND && json.schemaVersion && Array.isArray(json.lists)) throw new Error('Bu bir liste yedeği (wishlist-backup). Liste içerikleri zaten Amazon\'da duruyor; buraya “Dışa aktar” ile alınan wishlist-tools-veri-….json dosyası yüklenir.');
     if (!json || json.kind !== KIND || typeof json.data !== 'object') throw new Error('Bu dosya Wishlist Tools veri dosyası değil.');
     const local = await area().get(null);
     const patch = {};
@@ -117,7 +119,7 @@
       } else if (k === 'wlt_tags') {
         const cur = Object.assign({}, local.wlt_tags || {});
         let added = 0;
-        for (const [id, t] of Object.entries(v || {})) if (!cur[id]) { cur[id] = t; added++; }
+        for (const [id, t] of Object.entries(v || {})) if (!cur[id] && t) { cur[id] = { e: t.e || '', c: t.c || '' }; added++; }
         if (added) { patch.wlt_tags = cur; n.tags = added; }
       } else if (k.startsWith('wlt_lm_')) {
         if (!local[k] || ((v && v.fetchedAt) || 0) > ((local[k] && local[k].fetchedAt) || 0)) { patch[k] = v; n.lists++; }

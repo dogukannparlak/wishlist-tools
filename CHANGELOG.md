@@ -5,7 +5,8 @@
 - Geliştirme sırasında tarayıcıda hangi kodun yüklü olduğunu görmek için yalnız `version_name` değişir: `0.2.0-dev.1`, `0.2.0-dev.2` … (Chrome kartında bu görünür). Sürüm çıkınca `version_name` yeniden `version` ile aynı olur.
 - Git geçmişi yeniden yazılmaz; sürümler `vX.Y.Z` etiketleriyle işaretlenir.
 
-## Yayınlanmadı (0.2.0-dev.7)
+## Yayınlanmadı (0.2.0-dev.8)
+- Yedeklerde liste adları: dosyanın başında `lists` (id, ad, ürün sayısı); her fiyat kaydında ürünün bulunduğu listeler (`lists`); etiketlerde liste adı (`name`). Bunlar yalnız dosyada durur, içe aktarırken atılır.
 - Düzeltme: Chrome'dan başlatılan yazıcı ~/Documents korumasına takılıp kapanıyordu ("Native host has exited"). Yazıcı ve veri artık `~/Library/Application Support/wishlist-tools/` altında; repo kökündeki `yedek` oraya bağlantı. Yazıcı stderr'i `~/Library/Logs/wishlist-tools-host.log`'a yazılır.
 - **Yerel yedek (eklenti klasörü):** veri değişince `yedek/veri-son.json` ve son 30 günün günlük kopyası (`yedek/gunluk/`) kendiliğinden yazılır; klasör .gitignore'da. Chrome eklentinin kendi klasörüne yazmasına izin vermediği için yazma işini `native/wlt_host.py` (native messaging) yapar; kurulum bir kez: `./native/install.sh <eklenti-kimliği>`. Yeni izin: `nativeMessaging`; yeni arka plan betiği `background.js`.
 - Güvenceler: yeni veri yedektekinden belirgin az ise (ör. sıfırdan kurulum) üzerine yazılmaz; sıfırdan kurulumda otomatik yedek, geri yükleme ya da "Yeni başla" seçilene kadar duraklar. Geri yükleme birleştirir, silmez. Liste özetleri yedeğe girmez (büyük, kendiliğinden yeniden okunur).
