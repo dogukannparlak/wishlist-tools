@@ -230,6 +230,11 @@
     if (text.textContent !== label) text.textContent = label;
     text.title = c && c.fetchedAt ? `Son eklenme tarihi ve ürün sayısı · güncellendi: ${relTime(c.fetchedAt)}${busy ? ' (yenileniyor)' : ''}` : '';
     row.classList.toggle('wlt-lm-busy', busy);
+    // İsteğe bağlı liste etiketi (emoji/renk): özet satırının başında
+    const oldChip = row.querySelector(':scope > .wlt-tag');
+    const chip = WLT.tags ? WLT.tags.chip(id) : null;
+    if (oldChip) oldChip.remove();
+    if (chip) text.insertAdjacentElement('beforebegin', chip);
     if (panel && !panel.hidden) renderPanel(id, panel);
   }
 
@@ -277,7 +282,9 @@
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); enqueue(id, true); } });
     const open = h('a', { class: 'wlt-lm-open', href: '/hz/wishlist/ls/' + id, target: '_blank', rel: 'noopener', text: 'Listeyi aç ↗', title: 'Yeni sekmede aç' });
     const when = c && c.fetchedAt ? h('span', { class: 'wlt-lm-when', text: relTime(c.fetchedAt) }) : null;
-    kids.push(h('div', { class: 'wlt-lm-foot' }, open, when, refresh));
+    const tagBtn = WLT.tags ? h('button', { type: 'button', class: 'wlt-lm-refresh wlt-tag-open', text: '🏷 Etiket', title: 'Bu listeye emoji ya da renk ver (isteğe bağlı)',
+      onclick: (e) => { e.preventDefault(); e.stopPropagation(); const l = WLT.dom.myLists().find((x) => x.id === id); WLT.tags.edit(id, l ? l.name : id, e.currentTarget); } }) : null;
+    kids.push(h('div', { class: 'wlt-lm-foot' }, open, tagBtn, when, refresh));
     panel.replaceChildren(...kids);
   }
 
@@ -293,11 +300,27 @@
     for (const id of ids) if (isStale(id) && !queue.includes(id) && !loading.has(id)) enqueue(id, false);
   }
 
+  // Taşıma sırasında sayaçlar canlı: kaynak −1, hedef +1 (bitince gerçek okuma düzeltir).
+  function bump(id, delta) {
+    const c = id && cache[id];
+    if (!c || c.error || !Number.isFinite(c.count)) return;
+    c.count = Math.max(0, c.count + delta);
+    render(id);
+    const t = ensureUi(id)?.querySelector('.wlt-lm-text');
+    if (t) { t.classList.remove('wlt-tick'); void t.offsetWidth; t.classList.add('wlt-tick'); }
+    try { document.dispatchEvent(new CustomEvent('wlt:listmeta', { detail: { id } })); } catch (_) { /* yoksay */ }
+  }
+  document.addEventListener('wlt:tags', () => { if (!BG) renderAll(); });
+
   // Taşıma/geri alma bitince kaynak ve hedefin özetini yenile.
   let lastJob = null;
   document.addEventListener('wlt:job', (e) => {
     const d = e.detail || {};
     if (d.phase === 'start') lastJob = d.job || null;
+    else if (d.phase === 'progress' && d.sub === 'item-done' && d.status === 'success' && !d.dryRun && lastJob && !lastJob.dryRun) {
+      if (lastJob.source) bump(lastJob.source.id, -1);
+      if (lastJob.target) bump(lastJob.target.id, +1);
+    }
     else if (d.phase === 'end' && lastJob && !lastJob.dryRun) {
       for (const l of [lastJob.source, lastJob.target]) if (l && l.id) enqueue(l.id, true);
       lastJob = null;

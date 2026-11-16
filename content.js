@@ -207,9 +207,26 @@
   // (Taşıma, geri alma ve devam ettirme yollarının hepsi wlt:job olayından buraya gelir.)
   function markMoved(itemId) {
     const li = document.querySelector(`${SEL.itemRow}[data-itemid="${itemId}"]`);
-    if (li) { setSelected(li, false); li.classList.add('wlt-moved'); li.querySelector('.wlt-cb-wrap')?.remove(); }
+    if (li) { setSelected(li, false); li.classList.add('wlt-moved'); li.querySelector('.wlt-cb-wrap')?.remove(); slideOut(li); }
     selected.delete(itemId);
     updateCount();
+  }
+
+  // Taşınan satır kısa bir kaymayla kaybolur (yükseklik de kapanır). Hareket azaltma açıksa yalnız solar.
+  function slideOut(li) {
+    if (li.dataset.wltGone) return;
+    li.dataset.wltGone = '1';
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hgt = li.offsetHeight;
+    li.style.overflow = 'hidden';
+    const anim = li.animate(reduce
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [
+        { transform: 'translateX(0)', opacity: 1, height: hgt + 'px' },
+        { transform: 'translateX(60px)', opacity: 0, height: hgt + 'px', offset: 0.6 },
+        { transform: 'translateX(60px)', opacity: 0, height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px' },
+      ], { duration: reduce ? 200 : 520, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    anim.onfinish = () => { li.classList.add('wlt-gone'); };
   }
 
   function decorate(li) {
@@ -411,8 +428,8 @@
       const i = c.opts.length;
       const el = h('li', {
         class: 'wlt-combo-opt', role: 'option', id: `${c.uid}-opt-${i}`,
-        'aria-selected': target && target.id === l.id ? 'true' : 'false', text: l.name,
-      });
+        'aria-selected': target && target.id === l.id ? 'true' : 'false',
+      }, WLT.tags ? WLT.tags.chip(l.id) : null, l.name);
       c.opts.push({ el, list: l });
       c.list.append(el);
     };
@@ -726,10 +743,11 @@
         text: h('div', { class: 'wlt-progress-text' }),
         fill: h('div', { class: 'wlt-bar-fill' }),
         pct: h('span'),
+        tally: h('span', { class: 'wlt-tally' }),
         cancel: h('button', { type: 'button', class: 'wlt-btn', text: 'İptal', onclick: onCancel }),
       };
       progEl.root = h('div', { class: 'wlt-progress', role: 'status', 'aria-live': 'polite' },
-        progEl.text, h('div', { class: 'wlt-bar' }, progEl.fill), h('div', { class: 'wlt-progress-foot' }, progEl.pct, progEl.cancel));
+        progEl.text, h('div', { class: 'wlt-bar' }, progEl.fill), h('div', { class: 'wlt-progress-foot' }, progEl.pct, progEl.tally, progEl.cancel));
     }
     if (!progEl.root.isConnected) document.body.append(progEl.root);
     progEl.text.textContent = text;
@@ -739,6 +757,16 @@
     progEl.cancel.disabled = false;
   }
   function progressHide() { if (progEl) progEl.root.remove(); }
+  // Canlı sayaç: ✓ taşınan · ✗ hata · ↷ atlanan (değişen sayı kısa bir vurguyla güncellenir)
+  let tally = { success: 0, error: 0, skipped: 0 };
+  function paintTally(changed) {
+    if (!progEl) return;
+    const part = (k, sym, cls) => {
+      const el = h('b', { class: 'wlt-tally-' + cls + (changed === k ? ' wlt-tick' : ''), text: `${sym} ${tally[k]}` });
+      return tally[k] || k === 'success' ? el : null;
+    };
+    progEl.tally.replaceChildren(...[part('success', '✓', 'ok'), part('error', '✗', 'err'), part('skipped', '↷', 'skip')].filter(Boolean));
+  }
   function onCancel() {
     WLT.mover.cancel();
     if (progEl) { progEl.cancel.disabled = true; progEl.text.textContent = 'Durduruyorum, o anki ürün bitince duracağım…'; }
@@ -753,7 +781,9 @@
         for (const it of pendingQueue) if (it.status === 'pending') setBadge(it, 'queued');
         pendingQueue = null;
       }
+      tally = { success: 0, error: 0, skipped: 0 };
       progress(j.dryRun ? 'Önizleme başlıyor…' : 'Hadi başlayalım…', 0, true);
+      paintTally(null);
     } else if (d.phase === 'progress') {
       const verb = d.dryRun ? 'Önizleme' : d.type === 'undo' ? 'Geri taşınıyor' : 'Taşınıyor';
       const n = d.sub === 'item-done' ? d.done : Math.min(d.done + 1, d.total);
@@ -766,6 +796,9 @@
         else if (d.status === 'error') setBadge(d.item, 'error', (d.item && d.item.error) || '');
         else setBadge(d.item, 'skipped', (d.item && d.item.error) || '');
         if (!d.dryRun && d.status === 'success' && d.item && d.item.itemId) markMoved(d.item.itemId);
+        const k = d.status === 'success' ? 'success' : d.status === 'error' ? 'error' : 'skipped';
+        tally[k]++;
+        paintTally(k);
       }
     } else if (d.phase === 'end') {
       progressHide();

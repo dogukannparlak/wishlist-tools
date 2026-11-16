@@ -5,7 +5,12 @@
 - Geliştirme sırasında tarayıcıda hangi kodun yüklü olduğunu görmek için yalnız `version_name` değişir: `0.2.0-dev.1`, `0.2.0-dev.2` … (Chrome kartında bu görünür). Sürüm çıkınca `version_name` yeniden `version` ile aynı olur.
 - Git geçmişi yeniden yazılmaz; sürümler `vX.Y.Z` etiketleriyle işaretlenir.
 
-## Yayınlanmadı (0.2.0-dev.4)
+## Yayınlanmadı (0.2.0-dev.5)
+- **Fiyat ayrıntı paneli:** rozetin üzerine gelince (ya da Tab ile odaklanınca) tüm zamanların en düşük / ortalama / en yüksek fiyatı, seçilebilir geçmiş (7 / 12 / 30 / 90 gün / Tümü; seçim hatırlanır), bugünkü fiyat ve grafik. "Tüm zamanlar" = kayıtlı geçmiş (ürün başına en fazla 180 gün).
+- **★ şimdi en düşükte** vurgusu: fiyat kayıtlı en düşükteyse rozet yeşil dolgulu olur.
+- **Tüm listelerim:** kart kapağında `⬇ N üründe indirim` sayacı, üst özette toplamı.
+- **Taşıma animasyonu:** taşınan satır sağa kayıp kapanır (hareket azaltma açıksa yalnız solar); ilerleme kartında canlı ✓ / ✗ / ↷ sayacı; sol menüde kaynak ve hedefin ürün sayısı taşırken canlı değişir.
+- **Liste etiketi (isteğe bağlı):** emoji ve/veya renk; sol menü önizlemesi ya da kart ••• menüsünden "🏷 Etiket". Sol menüde, hedef seçicide ve kartlarda görünür.
 - **Onaysız akış:** Taşı, Geri al, Devam et, Hatalıları tekrar dene ve Vazgeç artık onay sormaz; "Önce yedek alalım mı?" kapısı kaldırıldı. Güvence: sonuç panelindeki ↩ Geri al.
 - Hedef açılır listesi alt çubukta Hedef kutusunun hizasında açılır.
 

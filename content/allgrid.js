@@ -65,14 +65,22 @@
     const menu = h('div', { class: 'wlt-ag-menu', role: 'menu', hidden: true },
       h('a', { href: url, role: 'menuitem', text: 'Listeyi aç' }),
       h('a', { href: url, target: '_blank', rel: 'noopener', role: 'menuitem', text: 'Yeni sekmede aç ↗' }),
+      WLT.tags ? h('button', { type: 'button', role: 'menuitem', class: 'wlt-tag-open', text: '🏷 Etiket (emoji / renk)…',
+        onclick: (e) => { e.preventDefault(); e.stopPropagation(); menu.hidden = true; WLT.tags.edit(l.id, l.name, dots); } }) : null,
       h('button', { type: 'button', role: 'menuitem', text: '↻ Yenile',
         onclick: (e) => { e.preventDefault(); e.stopPropagation(); menu.hidden = true; WLT.listmeta && WLT.listmeta.refresh(l.id); render(); } }));
     const dots = h('button', { type: 'button', class: 'wlt-ag-dots', 'aria-label': 'Liste menüsü', 'aria-haspopup': 'menu', text: '•••',
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); const open = menu.hidden; closeMenus(menu); menu.hidden = !open; } });
 
+    const drops = c && !c.error && WLT.prices && WLT.prices.ready() ? WLT.prices.dropCount(c.preview) : 0;
+    const cov = cover(c);
+    if (drops) cov.append(h('span', { class: 'wlt-ag-drop', title: 'Fiyatı son değişimde düşen ürün sayısı (yerel fiyat geçmişine göre)', text: `⬇ ${drops} üründe indirim` }));
+    const tag = WLT.tags ? WLT.tags.get(l.id) : null;
+    if (tag && tag.c) cov.style.setProperty('--wlt-tag', tag.c);
+    if (tag && tag.c) cov.classList.add('wlt-ag-tagged');
     const a = h('a', { class: 'wlt-ag-card' + (loading ? ' wlt-ag-busy' : ''), href: url, 'data-id': l.id, title: l.name },
-      cover(c),
-      h('div', { class: 'wlt-ag-name', text: l.name }),
+      cov,
+      h('div', { class: 'wlt-ag-name' }, WLT.tags ? WLT.tags.chip(l.id) : null, l.name),
       h('div', { class: 'wlt-ag-meta', text: meta }));
     return h('div', { class: 'wlt-ag-cell' }, a, dots, menu);
   }
@@ -102,7 +110,8 @@
     const shown = sorted(all.filter(matches));
     const total = all.reduce((t, l) => t + ((l.c && l.c.count) || 0), 0);
     const pending = all.filter((l) => !l.c).length;
-    summaryEl.textContent = `${all.length} liste · ${total} ürün` + (pending ? ` · ${pending} liste okunuyor…` : '') +
+    const drops = WLT.prices && WLT.prices.ready() ? all.reduce((t, l) => t + (l.c && !l.c.error ? WLT.prices.dropCount(l.c.preview) : 0), 0) : 0;
+    summaryEl.textContent = `${all.length} liste · ${total} ürün` + (drops ? ` · ⬇ ${drops} üründe indirim` : '') + (pending ? ` · ${pending} liste okunuyor…` : '') +
       (query ? ` · ${shown.length} eşleşme` : '');
     gridEl.replaceChildren(...(shown.length ? shown.map(card) : [h('div', { class: 'wlt-ag-none', text: 'Eşleşen liste yok 🍃' })]));
   }
@@ -131,6 +140,7 @@
   }
 
   function setActive(on) {
+    if (on && WLT.prices && !WLT.prices.ready()) WLT.prices.load();
     const ul = tabsUl();
     const content = amazonContent();
     if (!ul || !content) return;
@@ -172,6 +182,7 @@
   // Liste özetleri geldikçe ızgarayı tazele (toplu, kısa gecikmeyle)
   let rt = null;
   document.addEventListener('wlt:listmeta', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  for (const ev of ['wlt:prices', 'wlt:tags']) document.addEventListener(ev, () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 
   function init() {
     if (!injectTab()) return false;

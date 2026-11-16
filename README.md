@@ -5,7 +5,7 @@ Amazon.com.tr istek listelerinde **toplu taşıma**, **JSON yedek**, **taşıma 
 ## Güvenlik ilkeleri
 - **Hiçbir şey silmez.** "Kaldır" butonuna dokunmaz, liste silmez. Yalnız Amazon'un kendi "Taşı" arayüzünü tıklar (UI otomasyonu).
 - Şifre, token, cookie okumaz/saklamaz. Dış sunucuya veri göndermez. Günlük ve ayarlar yalnız `chrome.storage.local`'da durur.
-- Yalnız `https://www.amazon.com.tr/hz/wishlist/*` sayfalarında çalışır. İzinler: `storage`, `activeTab`.
+- Arayüz yalnız `https://www.amazon.com.tr/hz/wishlist/*` sayfalarında çalışır; diğer Amazon.com.tr sayfalarında yalnız sessiz liste/fiyat yenilemesi (salt okuma) çalışır. İzinler: `storage`, `activeTab`.
 - Taşımalar arasında 800–1500 ms rastgele bekler.
 
 ## Kurulum
@@ -40,7 +40,10 @@ Sol "Listelerim" menüsünde her listenin altında **son eklenme tarihi • ür�
 Amazon'daki **Listelerim | Diğer Listeler** sekmelerinin yanında **Tüm listelerim** sekmesi var. Bütün listeler kart olarak görünür: kapakta listedeki en yeni 1–4 ürünün görseli, altında ad ve `son eklenme • N ürün`. Karta tıkla → liste açılır; sağ üstteki ••• menüsünde "Yeni sekmede aç" ve "↻ Yenile". Üstteki kutu liste ve ürün adlarında arar ("Dune" → kitap); sıralama: menü sırası, son eklenen, ürün sayısı, ad. Adres `#wlt-all` ile biter, sayfa yenilense de sekme açık kalır.
 
 ### Fiyat geçmişi (yalnız Amazon, yalnız yerel)
-Liste özetleri ve açık liste okunurken her ürünün fiyatı günde bir kez bilgisayarında saklanır (ek istek yok). Fiyat değişen ürünlerde rozet çıkar: `⬇ %18 · en düşük 219,00 TL` ya da `⬆ %5`, liste sayfasında yanında küçük bir fiyat grafiği. Rozetin üzerine gelince son 12 günün fiyatları görünür. Geçmiş, eklenti kurulduktan sonra birikmeye başlar; fiyatı hiç değişmeyen ürünlerde rozet çıkmaz.
+Liste özetleri ve açık liste okunurken her ürünün fiyatı günde bir kez bilgisayarında saklanır (ek istek yok). Fiyat değişen ürünlerde rozet çıkar: `⬇ %18 · en düşük 219,00 TL` ya da `⬆ %5`, liste sayfasında yanında küçük bir fiyat grafiği. Rozetin üzerine gelince panel açılır: tüm zamanların en düşük / ortalama / en yüksek fiyatı ve seçilebilir geçmiş (7 / 12 / 30 / 90 gün / Tümü). Fiyat kayıtlı en düşükteyse rozette **★ şimdi en düşükte** yazar. "Tüm listelerim" kartlarında `⬇ N üründe indirim` sayacı görünür. Geçmiş, eklenti kurulduktan sonra birikmeye başlar; fiyatı hiç değişmeyen ürünlerde rozet çıkmaz.
+
+### Liste etiketi (isteğe bağlı)
+Sol menüde listenin önizlemesini aç (▸) → **🏷 Etiket**, ya da Tüm listelerim kartının ••• menüsü → **Etiket**. Emoji ve/veya renk seç; sol menüde, hedef seçicide ve kartlarda görünür. Etiketsiz listeler değişmez.
 
 ### JSON yedek
 Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün listeleri sonuna kadar (lazy-load sayfalarını tek tek) okuyup `wishlist-backup-YYYY-MM-DD-HHmm.json` dosyasını indirir. Biçim `schemaVersion: 1`:
@@ -70,6 +73,7 @@ Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün l
 | `selectors.js` | Amazon seçicileri (tek yer; Amazon değişirse burayı güncelle) |
 | `lib/util.js`, `lib/storage.js`, `lib/backup.js` | Yardımcılar, depolama/günlük, JSON yedek |
 | `content/mover.js`, `content/undo.js` | Taşıma motoru, geri alma |
+| `content/prices.js`, `content/listmeta.js`, `content/allgrid.js`, `content/tags.js` | Fiyat geçmişi, liste özetleri, Tüm listelerim, liste etiketleri |
 | `content.js`, `content.css` | Sayfa arayüzü |
 | `popup/` | Popup (İşlemler, Günlük) |
 | `docs/` | Amazon DOM notları ve modül sözleşmesi |

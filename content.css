@@ -295,3 +295,59 @@ body.wlt-ag-on #wishlist-page > .a-tab-content:not(.wlt-ag-pane) { display: none
   .wlt-ag-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
   .wlt-ag-title { font-size: 20px; }
 }
+
+/* Fiyat: şimdi en düşükte vurgusu + ayrıntı paneli */
+.wlt-price:focus-visible { outline: 2px solid #007185; outline-offset: 1px; }
+.wlt-price-low { color: #fff; background: #067D62; border-color: #067D62; }
+.wlt-pp { position: fixed; z-index: 2147483000; width: 260px; padding: 10px 12px; box-sizing: border-box; background: #fff;
+  border: 1px solid #D5D9D9; border-radius: 10px; box-shadow: 0 6px 22px rgba(15,17,17,.18);
+  font: 12px/1.4 "Amazon Ember", Arial, sans-serif; color: #0F1111; cursor: default; }
+.wlt-pp[hidden] { display: none; }
+.wlt-pp-now { font-size: 15px; font-weight: 700; }
+.wlt-pp-low { margin: 4px 0 2px; padding: 3px 8px; border-radius: 6px; background: #E8F5EF; color: #067D62; font-weight: 700; }
+.wlt-pp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; }
+.wlt-pp-stat { display: flex; flex-direction: column; padding: 4px 6px; border-radius: 6px; background: #F7F8F8; }
+.wlt-pp-stat span { color: #565959; font-size: 10px; }
+.wlt-pp-stat b { font-size: 11px; white-space: nowrap; }
+.wlt-pp-note, .wlt-pp-foot { color: #8D9096; font-size: 10px; }
+.wlt-pp-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; font-weight: 700; }
+.wlt-pp-days { height: 24px; padding: 0 4px; border: 1px solid #D5D9D9; border-radius: 6px; background: #F0F2F2; font-size: 11px; }
+.wlt-pp-list { max-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.wlt-pp-row { display: flex; justify-content: space-between; padding: 2px 4px; border-radius: 4px; }
+.wlt-pp-row:nth-child(odd) { background: #FAFAFA; }
+.wlt-pp-rowlow b { color: #067D62; }
+.wlt-pp-empty { color: #8D9096; padding: 4px; }
+.wlt-pp .wlt-spark { display: block; margin: 6px 0 4px; color: #007185; }
+
+/* Tüm listelerim: indirim sayacı ve etiket rengi */
+.wlt-ag-drop { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 999px; background: #067D62; color: #fff;
+  font: 700 11px/1.5 "Amazon Ember", Arial, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.wlt-ag-tagged { border-top: 4px solid var(--wlt-tag) !important; }
+
+/* Liste etiketi (isteğe bağlı) */
+.wlt-tag { display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; font-size: 13px; line-height: 1; vertical-align: -1px; flex: none; }
+.wlt-tag-color::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--wlt-tag); }
+.wlt-tag-ed { position: fixed; z-index: 2147483001; width: 270px; padding: 10px 12px; box-sizing: border-box; background: #fff;
+  border: 1px solid #D5D9D9; border-radius: 10px; box-shadow: 0 6px 22px rgba(15,17,17,.18); font: 12px/1.4 "Amazon Ember", Arial, sans-serif; color: #0F1111; }
+.wlt-tag-ed-title { font-weight: 700; margin-bottom: 6px; }
+.wlt-tag-ed-prev { padding: 4px 6px; margin-bottom: 8px; border-radius: 6px; background: #F7F8F8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wlt-tag-ed-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }
+.wlt-tag-ed-em { all: unset; cursor: pointer; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 6px; font-size: 15px; }
+.wlt-tag-ed-em:hover, .wlt-tag-ed-em[aria-pressed="true"] { background: #E6F2F4; outline: 1px solid #007185; }
+.wlt-tag-ed-input { width: 80px; height: 26px; padding: 0 6px; border: 1px solid #D5D9D9; border-radius: 6px; font-size: 13px; }
+.wlt-tag-ed-col { all: unset; cursor: pointer; width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; }
+.wlt-tag-ed-col[aria-pressed="true"] { outline: 2px solid #0F1111; outline-offset: 2px; }
+.wlt-tag-ed-em:focus-visible, .wlt-tag-ed-col:focus-visible { outline: 2px solid #007185; outline-offset: 2px; }
+.wlt-tag-ed-foot { display: flex; justify-content: space-between; gap: 8px; }
+.wlt-tag-ed-btn { padding: 4px 12px; border: 1px solid #D5D9D9; border-radius: 8px; background: #fff; cursor: pointer; font-size: 12px; }
+.wlt-tag-ed-ok { background: #FFD814; border-color: #FCD200; font-weight: 600; }
+
+/* Taşıma: kaybolan satır + canlı sayaç */
+li.wlt-gone { display: none !important; }
+.wlt-tally { display: inline-flex; gap: 8px; margin-left: auto; margin-right: 10px; }
+.wlt-tally-ok { color: #067D62; }
+.wlt-tally-err { color: #B12704; }
+.wlt-tally-skip { color: #565959; }
+@keyframes wlt-tick { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.wlt-tick { display: inline-block; animation: wlt-tick .28s cubic-bezier(.2,.7,.3,1); }
+@media (prefers-reduced-motion: reduce) { .wlt-tick { animation: none; } }
