@@ -2,9 +2,13 @@
 
 Amazon.com.tr istek listelerinde **toplu taşıma**, **JSON yedek**, **taşıma günlüğü** ve **geri alma** sunan bir Chrome eklentisi (Manifest V3). Build adımı ve bağımlılığı yok.
 
+[English README](README.en.md)
+
+> **Uyarı:** Bu eklenti Amazon ile bağlantılı değildir, Amazon tarafından onaylanmamıştır. Amazon arayüzünü otomatik tıklar ve listeleri arka planda okur; bu kullanım Amazon'un kullanım koşullarıyla çelişebilir. Kullanım sorumluluğu kullanıcıya aittir. Amazon sayfa yapısını değiştirirse eklenti bozulabilir.
+
 ## Güvenlik ilkeleri
 - **Hiçbir şey silmez.** "Kaldır" butonuna dokunmaz, liste silmez. Yalnız Amazon'un kendi "Taşı" arayüzünü tıklar (UI otomasyonu).
-- Yerel yedek açıksa veriyi yalnız bu bilgisayardaki `native/wlt_host.py`'ye verir; o da yalnız repo içindeki `yedek/` klasörüne yazar.
+- Yerel yedek açıksa veriyi yalnız bu bilgisayardaki `native/wlt_host.py`'ye verir; o da yalnız `~/Library/Application Support/wishlist-tools/yedek/` klasörüne yazar (repodaki `yedek` oraya bağlantıdır).
 - Şifre, token, cookie okumaz/saklamaz. Dış sunucuya veri göndermez. Günlük ve ayarlar yalnız `chrome.storage.local`'da durur.
 - Arayüz yalnız `https://www.amazon.com.tr/hz/wishlist/*` sayfalarında çalışır; diğer Amazon.com.tr sayfalarında yalnız sessiz liste/fiyat yenilemesi (salt okuma) çalışır. İzinler: `storage`, `activeTab`, `nativeMessaging` (yerel yedek için).
 - Taşımalar arasında 800–1500 ms rastgele bekler.
@@ -103,3 +107,6 @@ Liste sayfasındaki ya da popup'taki **Tüm listeleri yedekle** butonu bütün l
 3. Taşıma başarısını algılayan sinyaller `content/mover.js` → `WLT.mover.SUCCESS_CHECK` içinde.
 
 Sürüm geçmişi ve sürüm kuralı: [CHANGELOG.md](CHANGELOG.md)
+
+## Lisans
+[MIT](LICENSE)

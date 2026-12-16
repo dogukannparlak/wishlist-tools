@@ -8,3 +8,4 @@ wishlist-log-*.json
 yedek
 yedek.eski-*
 native/.launcher.sh
+.claude/
