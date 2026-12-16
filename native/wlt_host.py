@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wishlist Tools yerel yedek yazıcısı (Chrome native messaging host).
+"""Amazon Wishlist Tool yerel yedek yazıcısı (Chrome native messaging host).
 
 Eklenti veriyi gönderir, bu betik repo kökündeki `yedek/` klasörüne yazar (.gitignore'da).
 Yalnız `yedek/` içine yazar ve yalnız oradan okur; ağ yok, silme yalnız eski günlük kopyaları

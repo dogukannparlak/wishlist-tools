@@ -1,4 +1,4 @@
-# Wishlist Tools (Amazon.com.tr)
+# Amazon Wishlist Tool
 
 Amazon.com.tr istek listelerinde **toplu taşıma**, **JSON yedek**, **taşıma günlüğü** ve **geri alma** sunan bir Chrome eklentisi (Manifest V3). Build adımı ve bağımlılığı yok.
 
@@ -14,9 +14,9 @@ Amazon.com.tr istek listelerinde **toplu taşıma**, **JSON yedek**, **taşıma 
 - Taşımalar arasında 800–1500 ms rastgele bekler.
 
 ## Kurulum
-1. Repoyu klonla: `git clone https://github.com/dogukannparlak/wishlist-tools.git`
+1. Repoyu klonla: `git clone https://github.com/dogukannparlak/amazon-wishlist-tool.git`
 2. Chrome'da `chrome://extensions` aç, sağ üstten **Geliştirici modu**nu aç.
-3. **Paketlenmemiş öğe yükle** → `wishlist-tools` klasörünü seç.
+3. **Paketlenmemiş öğe yükle** → `amazon-wishlist-tool` klasörünü seç.
 4. Amazon.com.tr'de bir istek listesi aç (`https://www.amazon.com.tr/hz/wishlist/ls`). Ürünlerin yanında onay kutuları görünmeli.
 
 Kodu güncelledikten sonra `chrome://extensions`'ta eklentinin ↻ (yeniden yükle) butonuna bas ve Amazon sekmesini yenile.

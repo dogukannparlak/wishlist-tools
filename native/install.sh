@@ -1,7 +1,7 @@
 #!/bin/bash
-# Wishlist Tools yerel yedek yazıcısını Chrome'a (varsa Brave/Chromium/Arc'a da) tanıtır.
+# Amazon Wishlist Tool yerel yedek yazıcısını Chrome'a (varsa Brave/Chromium/Arc'a da) tanıtır.
 # Kullanım: ./native/install.sh <eklenti-kimliği>
-# Kimlik: chrome://extensions → Wishlist Tools kartındaki "Kimlik" (ayarlar sayfası da gösterir).
+# Kimlik: chrome://extensions → Amazon Wishlist Tool kartındaki "Kimlik" (ayarlar sayfası da gösterir).
 # Ne yapar: yazıcıyı ~/Library/Application Support/wishlist-tools/ altına kopyalar, repo kökünde
 # oraya giden `yedek` bağlantısını kurar ve tarayıcının NativeMessagingHosts klasörüne
 # com.wishlisttools.backup.json yazar. Güncellemeden sonra yeniden çalıştır (yazıcı kopyası tazelenir). Kaldırmak: ./native/install.sh --kaldir
@@ -63,7 +63,7 @@ fi
 MANIFEST=$(cat <<EOF
 {
   "name": "$NAME",
-  "description": "Wishlist Tools yerel yedek yazıcısı",
+  "description": "Amazon Wishlist Tool yerel yedek yazıcısı",
   "path": "$LAUNCHER",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$ID/"]

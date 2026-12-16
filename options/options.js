@@ -98,7 +98,7 @@
   // Birleştir: { lines } döner; dosya geçersizse Error fırlatır.
   async function mergeData(json) {
     if (json && json.kind !== KIND && json.schemaVersion && Array.isArray(json.lists)) throw new Error('Bu bir liste yedeği (wishlist-backup). Liste içerikleri zaten Amazon\'da duruyor; buraya “Dışa aktar” ile alınan wishlist-tools-veri-….json dosyası yüklenir.');
-    if (!json || json.kind !== KIND || typeof json.data !== 'object') throw new Error('Bu dosya Wishlist Tools veri dosyası değil.');
+    if (!json || json.kind !== KIND || typeof json.data !== 'object') throw new Error('Bu dosya Amazon Wishlist Tool veri dosyası değil.');
     const local = await area().get(null);
     const patch = {};
     const n = { prices: 0, priceDays: 0, log: 0, tags: 0, lists: 0, other: 0 };

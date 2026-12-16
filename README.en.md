@@ -1,4 +1,4 @@
-# Wishlist Tools (Amazon.com.tr)
+# Amazon Wishlist Tool
 
 A Chrome extension (Manifest V3) for Amazon.com.tr wish lists: **bulk move**, **JSON backup**, **move log** and **undo**, plus list summaries, an "All my lists" view, local price history and list tags. No build step, no dependencies. The UI is in Turkish.
 
@@ -14,9 +14,9 @@ A Chrome extension (Manifest V3) for Amazon.com.tr wish lists: **bulk move**, **
 - It waits a random 800–1500 ms between moves.
 
 ## Install
-1. `git clone https://github.com/dogukannparlak/wishlist-tools.git`
+1. `git clone https://github.com/dogukannparlak/amazon-wishlist-tool.git`
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. **Load unpacked** → select the `wishlist-tools` folder.
+3. **Load unpacked** → select the `amazon-wishlist-tool` folder.
 4. Open a wish list on Amazon.com.tr (`https://www.amazon.com.tr/hz/wishlist/ls`). Checkboxes should appear next to the items.
 
 After updating the code, press the extension's ↻ (reload) button in `chrome://extensions` and refresh the Amazon tab.
